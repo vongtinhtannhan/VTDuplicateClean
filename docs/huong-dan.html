@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VT Duplicate Clean — Hướng Dẫn &amp; Giới Thiệu Chi Tiết</title>
+  <style>
+    :root {
+      --bg-top: #060913;
+      --bg-bot: #0d142a;
+      --surface: rgba(17, 26, 48, 0.86);
+      --surface-alt: rgba(22, 33, 59, 0.88);
+      --card: #151f38;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-laser: rgba(34, 211, 238, 0.55);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent2: #a78bfa;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #fb7185;
+      --glow-a: rgba(56, 189, 248, 0.14);
+      --glow-b: rgba(168, 85, 247, 0.14);
+      --shadow: 0 18px 42px rgba(2, 6, 23, 0.55);
+    }
+
+    html[data-theme="light"] {
+      --bg-top: #f1f6fd;
+      --bg-bot: #dfeaf8;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-alt: rgba(244, 248, 253, 0.94);
+      --card: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-laser: rgba(2, 132, 199, 0.50);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent2: #6d28d9;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --glow-a: rgba(56, 189, 248, 0.22);
+      --glow-b: rgba(167, 139, 250, 0.18);
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(640px 420px at 88% 8%, var(--glow-a), transparent 65%),
+        radial-gradient(680px 460px at 12% 90%, var(--glow-b), transparent 65%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      background-attachment: fixed;
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+      z-index: -1;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.9em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-laser);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .orbit-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, var(--glow-a), transparent 70%);
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 13px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 230px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    /* Layout */
+    .layout {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 76px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+    }
+
+    .toc h3 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .toc a {
+      display: block;
+      padding: 6px 10px;
+      margin: 2px 0;
+      border-radius: 7px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .toc a:hover {
+      background: var(--surface-alt);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      border-color: var(--border-laser);
+      background:
+        radial-gradient(500px 220px at 95% 0%, var(--glow-a), transparent 70%),
+        var(--surface);
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.25;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .pill.cyan { border-color: var(--border-laser); color: var(--accent); }
+    .pill.violet { border-color: rgba(167, 139, 250, 0.45); color: var(--accent2); }
+    .pill.green { border-color: rgba(52, 211, 153, 0.45); color: var(--success); }
+
+    .credit-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-laser);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .credit-item strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .credit-item span, .credit-item a {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 15.5px;
+      color: var(--accent2);
+    }
+
+    p { margin: 6px 0 10px; }
+
+    ul, ol {
+      margin: 6px 0 10px;
+      padding-left: 20px;
+    }
+    li { margin: 4px 0; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .subcard {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .subcard h4 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .subcard p, .subcard li {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--accent);
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .callout {
+      margin: 12px 0 4px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border-left: 4px solid var(--warning);
+      background: var(--surface-alt);
+      font-size: 13.5px;
+    }
+    .callout.danger { border-left-color: var(--danger); }
+    .callout.info { border-left-color: var(--accent); }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .step {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .step-num {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      border: 1px solid var(--border-laser);
+      border-radius: 999px;
+      padding: 1px 8px;
+      margin-bottom: 6px;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding-top: 8px;
+    }
+
+    .hidden-section { display: none; }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static; max-height: none; }
+    }
+
+    @media print {
+      .topbar, .toc { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .panel { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="orbit-badge">VT</div>
+      <div>
+        <div class="brand-title">VT Duplicate Clean</div>
+        <div class="brand-sub">Tài liệu Giới thiệu &amp; Hướng dẫn sử dụng đầy đủ</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <input id="filterInput" class="search-box" type="search" placeholder="Tìm nhanh chức năng, phím tắt..." />
+      <button class="btn" id="themeBtn" type="button">☀ Chế độ Sáng / Tối</button>
+      <button class="btn" onclick="window.print()" type="button">🖨 In / Lưu PDF</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <nav class="toc" aria-label="Mục lục">
+      <h3>Mục lục tính năng</h3>
+      <a href="#gioi-thieu">1. Giới thiệu &amp; Tác giả</a>
+      <a href="#quy-trinh">2. Quy trình 5 bước quét trùng</a>
+      <a href="#trang-chu">3. Trang chủ (Launchpad &amp; Thư mục ảo)</a>
+      <a href="#tieu-chi">4. Tiêu chí quét (4 chế độ &amp; Bộ lọc)</a>
+      <a href="#vi-tri">5. Vị trí quét &amp; Thư mục gốc/ngoại vi</a>
+      <a href="#bat-dau-quet">6. Bắt đầu quét (Orbital Control)</a>
+      <a href="#ket-qua">7. Tệp trùng, Tệp còn lại &amp; Trợ lý chọn</a>
+      <a href="#thu-muc-trung">8. Thư mục trùng lặp</a>
+      <a href="#xu-ly-tep">9. Xử lý tệp (Xóa, Di chuyển, Liên kết, Xuất)</a>
+      <a href="#cong-cu">10. Công cụ &amp; Cài đặt hệ thống</a>
+      <a href="#phim-tat">11. Phím tắt &amp; Lưu ý an toàn dữ liệu</a>
+    </nav>
+
+    <div class="content" id="sectionsRoot">
+      <!-- 1. HERO & CREDITS -->
+      <section class="panel hero" id="gioi-thieu">
+        <h1>VT Duplicate Clean — Trình tìm &amp; dọn tệp trùng lặp hiện đại</h1>
+        <p>
+          <strong>VT Duplicate Clean</strong> là ứng dụng desktop hiệu năng cao viết bằng Rust (egui/eframe), giúp phát hiện chính xác các bản sao tệp tin, hình ảnh tương đồng, âm thanh, video và thư mục trùng lặp, đồng thời cung cấp bộ công cụ đánh dấu thông minh và dọn dẹp an toàn có xác minh nội dung.
+        </p>
+        <div class="pill-row">
+          <span class="pill cyan">⚡ Xác minh SHA-256 trước khi xóa/di chuyển</span>
+          <span class="pill violet">🌌 Giao diện Cosmic Dark &amp; Aurora Light</span>
+          <span class="pill green">🌐 Song ngữ Tiếng Việt / English</span>
+        </div>
+
+        <div class="credit-box">
+          <div class="credit-item">
+            <strong>Tác giả</strong>
+            <span>Vong Tình Tán Nhân</span>
+          </div>
+          <div class="credit-item">
+            <strong>Đơn vị đồng hành</strong>
+            <a href="http://vppdangngoan.shop" target="_blank" rel="noopener noreferrer">VPP Đặng Ngoan — http://vppdangngoan.shop</a>
+          </div>
+          <div class="credit-item">
+            <strong>Thư mục lưu cấu hình</strong>
+            <span><code>%APPDATA%\VTDuplicateClean</code></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. WORKFLOW -->
+      <section class="panel" id="quy-trinh">
+        <h2>2. Quy trình sử dụng nhanh (5 bước)</h2>
+        <p>Giao diện được tổ chức theo luồng điều hướng bên trái (có thể bấm nút thu gọn thành thanh icon), chia rõ 3 nhóm: <strong>Chuẩn bị &amp; Quét</strong>, <strong>Kết quả</strong> và <strong>Hệ thống</strong>.</p>
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">Bước 1</span>
+            <h4>Chọn Tiêu chí quét</h4>
+            <p>Chọn chế độ Thường, Hình ảnh, Âm thanh hoặc Video cùng các bộ lọc kích thước, ngày, tên.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">Bước 2</span>
+            <h4>Chọn Vị trí quét</h4>
+            <p>Thêm ổ đĩa, thư mục thật hoặc Thư mục ảo, gán quyền Bảo vệ hay Thư mục gốc (Master).</p>
+          </div>
+          <div class="step">
+            <span class="step-num">Bước 3</span>
+            <h4>Bắt đầu quét</h4>
+            <p>Theo dõi đồng hồ quỹ đạo 5 giai đoạn; có thể Tạm dừng, Tiếp tục hoặc Hủy bất cứ lúc nào.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">Bước 4</span>
+            <h4>Đánh dấu bản thừa</h4>
+            <p>Dùng Trợ lý chọn tự động theo nhóm, mẫu chữ/Regex, vị trí hoặc tích chọn thủ công.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">Bước 5</span>
+            <h4>Xử lý tệp an toàn</h4>
+            <p>Xóa vào Thùng rác, Di chuyển, Sao chép, Đổi tên, Tạo liên kết hoặc Xuất CSV / Batch.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. HOME -->
+      <section class="panel" id="trang-chu">
+        <h2>3. Trang chủ — Trạm khởi hành (Launchpad)</h2>
+        <div class="grid-2">
+          <div class="subcard">
+            <h4>Quét mới &amp; Khôi phục mặc định</h4>
+            <p>Nút <strong>Quét mới</strong> đóng kết quả cũ và xóa danh sách thư mục quét để bắt đầu phiên mới. Tick <em>Trở về cài đặt quét mặc định</em> nếu muốn đặt lại toàn bộ tiêu chí.</p>
+          </div>
+          <div class="subcard">
+            <h4>13 Mẫu quét nhanh (Wizards)</h4>
+            <p>Áp dụng nhanh cấu hình chuẩn chỉ với 1 cú nhấp chuột: Tìm trùng giống hệt, Trùng khác thư mục, Khớp nhanh theo thuộc tính, So tìm tệp thiếu, Tài liệu Office, PDF gần giống, Ảnh giống hệt / gần giống / theo EXIF / cặp RAW+JPG, Video theo thời lượng.</p>
+          </div>
+          <div class="subcard">
+            <h4>Mở &amp; Lưu bản quét (Profiles)</h4>
+            <p>Lưu tiêu chí, danh sách thư mục và tùy chọn lưu kèm kết quả quét + dấu tích hiện tại ra tệp <code>.json</code> để mở lại sau. Hỗ trợ <strong>Nhập CSV</strong> từ tệp đã xuất (mặc định bỏ mọi dấu tích để an toàn).</p>
+          </div>
+          <div class="subcard">
+            <h4>Thư mục ảo (Virtual Folders)</h4>
+            <p>Lập danh sách chỉ mục ngoại tuyến (kèm mã băm MD5) cho ổ cứng rời/USB/NAS. Bạn có thể tạo ở luồng nền, xuất/nhập JSON và thêm vào Vị trí quét để đối chiếu mà không cần cắm lại ổ gốc (tệp ảo chỉ đọc, không thể xóa trực tiếp).</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CRITERIA -->
+      <section class="panel" id="tieu-chi">
+        <h2>4. Tiêu chí quét (Scan Criteria)</h2>
+        <h3>4.1. Bốn chế độ so sánh chính</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Chế độ</th>
+              <th>Phương pháp so sánh</th>
+              <th>Chi tiết tùy chọn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Chế độ thường</strong><br />(Regular)</td>
+              <td>Cùng nội dung / Nội dung tương tự / Bỏ qua nội dung</td>
+              <td>
+                <ul>
+                  <li><strong>Cùng nội dung:</strong> băm nhanh 64 KiB đầu, băm toàn tệp (MD5, SHA-1, SHA-256, SHA-384, SHA-512, Blake2b 256/512, xxHash, hoặc So sánh từng byte), rồi xác minh lại bằng SHA-256.</li>
+                  <li><strong>Nội dung tương tự:</strong> chia khối 4 KiB bằng xxHash và đối chiếu theo ngưỡng % (50%–100%).</li>
+                  <li><strong>Bỏ qua nội dung:</strong> chỉ gom nhóm theo thuộc tính bên dưới (tên, kích thước, ngày...).</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Chế độ hình ảnh</strong><br />(Image)</td>
+              <td>dHash 64-bit (9×8), Pixel Hash, Histogram màu</td>
+              <td>
+                <ul>
+                  <li>Mức độ: Khớp chính xác, Rất gần, Gần, Khá, Lỏng, Tùy chỉnh (%), hoặc Bỏ qua.</li>
+                  <li>Hỗ trợ <strong>Tìm ảnh xoay</strong> (90°/180°/270°), <strong>Tìm ảnh lật</strong>, Cùng độ phân giải (+ dung sai px), Cùng tỉ lệ khung hình, Khớp biểu đồ màu, Gom theo <strong>EXIF DateTimeOriginal</strong>, và Bao gồm đuôi ảnh RAW.</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Chế độ âm thanh</strong><br />(Audio)</td>
+              <td>Dữ liệu chính xác hoặc Thời lượng + Thẻ</td>
+              <td>So theo thời lượng (dung sai giây) và thẻ <code>Title</code>, <code>Artist</code>, <code>Album</code> (Tắt / Chỉ hiển thị / Khớp chính xác / Gần giống / Kể cả ô trống).</td>
+            </tr>
+            <tr>
+              <td><strong>Chế độ video</strong><br />(Video)</td>
+              <td>Mã băm toàn tệp hoặc Thời lượng + Tiêu đề</td>
+              <td>Khớp chính xác dữ liệu video hoặc so thời lượng trong giới hạn giây cho phép + thẻ Tiêu đề.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>4.2. Tùy chọn trùng lặp nâng cao &amp; Bộ lọc tìm kiếm</h3>
+        <div class="grid-2">
+          <div class="subcard">
+            <h4>Tùy chọn trùng lặp khác</h4>
+            <ul>
+              <li><strong>Tên &amp; Đuôi:</strong> Cùng tên tệp, Cùng phần mở rộng, Tên tệp gần giống (Levenshtein + cắt tiền tố/hậu tố <code>- Copy (n)</code>), Phân biệt hoa/thường &amp; Dung sai chữ.</li>
+              <li><strong>Kích thước &amp; Ngày:</strong> Cùng kích thước (+ dung sai Bytes/KB/MB/GB/TB/%), Cùng ngày tạo / ngày sửa (Chỉ khớp ngày hoặc dung sai giờ:phút:giây).</li>
+              <li><strong>Vị trí:</strong> Cùng ổ đĩa, Cùng tên thư mục (Toàn bộ / Độ sâu / Tính từ thư mục quét), Bỏ qua nhóm nằm cùng một thư mục.</li>
+            </ul>
+          </div>
+          <div class="subcard">
+            <h4>Bộ lọc tìm kiếm</h4>
+            <ul>
+              <li><strong>Mẫu tệp:</strong> Ký tự đại diện <code>*</code>, <code>?</code> ngăn cách bởi dấu <code>;</code> (ví dụ <code>*.jpg;*.png</code>), dùng mẫu Presets sẵn có, áp dụng loại trừ lên cả tên thư mục.</li>
+              <li><strong>Kích thước &amp; Ngày:</strong> Khoảng Min/Max, Bỏ qua tệp rỗng 0 byte, Khoảng ngày tạo/sửa (<code>YYYY-MM-DD</code> hoặc <code>DD/MM/YYYY</code>).</li>
+              <li><strong>Kích thước ảnh &amp; Hard-link:</strong> Giới hạn chiều rộng × cao (px); Đếm hoặc loại bỏ tệp đang có nhiều hơn 1 liên kết cứng.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. LOCATION -->
+      <section class="panel" id="vi-tri">
+        <h2>5. Vị trí quét (Scan Location)</h2>
+        <p>Cột trái hiển thị cây ổ đĩa cục bộ và các Thư mục ảo; cột phải quản lý danh sách các thư mục tham gia quét (nhóm theo từng ổ đĩa kèm thanh hiển thị dung lượng trống).</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Cột cấu hình</th>
+              <th>Ý nghĩa</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Trạng thái</strong></td><td><code>Bao gồm</code> (quét) hoặc <code>Loại trừ</code> (chặn cả cây thư mục con bên trong).</td></tr>
+            <tr><td><strong>Bảo vệ</strong></td><td>Khóa mọi tệp trong thư mục đó — Trợ lý chọn và thao tác Xóa/Di chuyển sẽ không bao giờ đụng tới.</td></tr>
+            <tr><td><strong>Quét thư mục con</strong></td><td>Bật để duyệt đệ quy các thư mục con; tắt để chỉ quét tệp nằm trực tiếp bên trong.</td></tr>
+            <tr><td><strong>Tìm trùng lặp</strong></td><td><code>Có</code>, <code>Không</code>, <code>Gốc (Master)</code> (chỉ giữ nhóm có ít nhất 1 tệp từ thư mục gốc), <code>Chỉ bên ngoài</code>, <code>Chỉ bên ngoài + Gốc</code>, <code>Chỉ bên trong</code>.</td></tr>
+            <tr><td><strong>Hiện tệp còn lại</strong></td><td>Đưa các tệp không bị trùng của thư mục đó sang tab <em>Tệp còn lại</em>.</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Tùy chọn nâng cao:</strong> Bỏ qua thư mục hệ thống (<code>Windows</code>, <code>Program Files</code>, <code>AppData</code>...), bỏ qua thư mục ẩn, dùng <em>Danh sách bỏ qua (Ignore list)</em>, không đi theo điểm gắn kết/junction NTFS.</p>
+      </section>
+
+      <!-- 6. START SCAN -->
+      <section class="panel" id="bat-dau-quet">
+        <h2>6. Bắt đầu quét (Mission Control)</h2>
+        <ul>
+          <li><strong>Đồng hồ quỹ đạo (Orbital Dial):</strong> Hiển thị % hoàn thành nội suy mượt, trạng thái Đang quét (Cyan), Tạm dừng (Amber) hoặc Hoàn tất (Emerald).</li>
+          <li><strong>Thanh 5 giai đoạn:</strong> Theo dõi tiến độ trực tiếp qua từng bước: <em>Duyệt tệp → Hash nhanh → Xác minh SHA-256 → Phân tích &amp; So → Thư mục trùng</em>.</li>
+          <li><strong>Biểu đồ Donut:</strong> Thống kê tỉ lệ các phần mở rộng tệp đang quét và tỉ lệ Tệp trùng / Tệp duy nhất, có nút sao chép số liệu.</li>
+        </ul>
+      </section>
+
+      <!-- 7. RESULTS & SELECTION ASSISTANT -->
+      <section class="panel" id="ket-qua">
+        <h2>7. Tệp trùng lặp, Tệp còn lại &amp; Trợ lý chọn</h2>
+        <div class="grid-2">
+          <div class="subcard">
+            <h4>Xem, Lọc &amp; Tìm kiếm</h4>
+            <ul>
+              <li>Chuyển đổi giữa <strong>Xem chi tiết</strong> (bảng nhiều cột, tô màu nhóm xen kẽ) và <strong>Xem ảnh thu nhỏ</strong> (Thumbnail Gallery có hiệu ứng Shimmer khi tải).</li>
+              <li>Bật/tắt cột <em>Xem trước</em> ngay trên thanh <em>Xem</em>.</li>
+              <li>Bộ lọc nhanh theo trạng thái đánh dấu, thư mục, nhóm, loại tệp hoặc ô tìm kiếm <code>Ctrl+F</code> / <code>F3</code>.</li>
+              <li>Nhấp đúp để mở tệp; chuột phải để đánh dấu cả thư mục/cây thư mục/ổ đĩa/loại tệp, thêm vào Ignore list hoặc Bảo vệ thư mục.</li>
+            </ul>
+          </div>
+          <div class="subcard">
+            <h4>Trợ lý chọn (Selection Assistant)</h4>
+            <ul>
+              <li><strong>Đánh dấu theo nhóm:</strong> 6 chế độ (<em>Tất cả trừ 1 tệp</em>, <em>Tất cả trừ 1 thư mục</em>, <em>Chỉ 1 tệp</em>, <em>Chỉ 1 thư mục</em>, <em>Cùng nhóm và thư mục</em>, <em>Tất cả trừ 1 bộ khớp</em>) kết hợp danh sách ưu tiên sắp xếp lên/xuống được (kích thước, ngày tạo/sửa, độ dài tên/đường dẫn, độ sâu, độ phân giải ảnh, thời lượng, quy tắc cột).</li>
+              <li><strong>Theo mẫu chữ:</strong> Tìm trong cột bất kỳ, hỗ trợ khớp toàn bộ cột, phân biệt hoa thường và <strong>Biểu thức chính quy (Regex)</strong>.</li>
+              <li><strong>Theo vị trí:</strong> Chọn một thư mục chuẩn để đánh dấu bản trùng bên ngoài hoặc bên trong thư mục đó.</li>
+              <li>Hỗ trợ <strong>Hoàn tác</strong>, Bỏ đánh dấu tất cả, Đảo đánh dấu và giới hạn trong phạm vi đang lọc.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. DUPLICATE FOLDERS -->
+      <section class="panel" id="thu-muc-trung">
+        <h2>8. Thư mục trùng lặp (Duplicate Folders)</h2>
+        <p>
+          Liệt kê các nhóm thư mục mà toàn bộ tệp nằm trực tiếp bên trong (đã qua bộ lọc quét) đều trùng khớp với thư mục khác. Danh sách này liên kết 2 chiều với tab <em>Tệp trùng lặp</em>: đánh dấu một thư mục ở đây sẽ tự động đánh dấu toàn bộ tệp trùng bên trong nó (và tùy chọn tự đánh dấu cả thư mục con).
+        </p>
+      </section>
+
+      <!-- 9. FILE REMOVAL -->
+      <section class="panel" id="xu-ly-tep">
+        <h2>9. Xử lý tệp (File Removal)</h2>
+        <p>Mọi thao tác xử lý đều thực hiện trên các tệp đang được đánh dấu (dấu gạch ngang đỏ) và tự động bỏ qua tệp được bảo vệ hoặc tệp ảo.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Thao tác</th>
+              <th>Chức năng &amp; Bảo vệ an toàn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Xóa tệp</strong></td><td>Mặc định chuyển vào <strong>Thùng rác Windows</strong> (có thể bỏ chọn để xóa vĩnh viễn) và tùy chọn dọn thư mục cha rỗng.</td></tr>
+            <tr><td><strong>Di chuyển / Sao chép</strong></td><td>4 chế độ cây thư mục đích (gom chung, giữ nguyên cây thư mục, bỏ tiền tố, hoặc theo template metadata <code>{Year} {Month} {Day} {Ext} {Artist} {Album} {Group}</code>). Có nút <strong>Kiểm tra sự cố trước</strong> để phát hiện trùng tên đích. Ghi qua tệp tạm + xác minh SHA-256 trước khi xóa nguồn.</td></tr>
+            <tr><td><strong>Đổi tên tệp</strong></td><td>Thêm tiền tố / hậu tố với biến <code>{group}</code> và <code>{hash}</code> kèm xem trước mẫu tên mới.</td></tr>
+            <tr><td><strong>Liên kết tệp</strong></td><td>Thay thế bản trùng đã đánh dấu bằng <strong>Lối tắt Windows (.lnk)</strong>, <strong>Symbolic-link</strong> (có tùy chọn đường dẫn tương đối) hoặc <strong>Hard-link</strong> (cùng ổ NTFS) trỏ về bản không đánh dấu giống từng byte trong nhóm.</td></tr>
+            <tr><td><strong>Xuất dữ liệu</strong></td><td>Xuất tệp đánh dấu, toàn bộ tệp trùng, thư mục trùng hoặc tệp còn lại ra <strong>CSV</strong>; hoặc tạo tệp lệnh <strong>Batch (.bat)</strong> kèm <code>chcp 65001</code> hỗ trợ đường dẫn tiếng Việt.</td></tr>
+          </tbody>
+        </table>
+        <div class="callout danger">
+          <strong>Cảnh báo an toàn:</strong> Nếu một nhóm bị đánh dấu <em>tất cả các bản sao</em>, giao diện sẽ hiện cảnh báo đỏ ở đầu trang Xử lý tệp để tránh mất dữ liệu hoàn toàn. Ngoài ra, trước mỗi thao tác, ứng dụng tự đối chiếu lại kích thước, thời gian và mã SHA-256 của tệp so với lúc quét.
+        </div>
+      </section>
+
+      <!-- 10. TOOLS & SETTINGS -->
+      <section class="panel" id="cong-cu">
+        <h2>10. Công cụ &amp; Cài đặt</h2>
+        <div class="grid-2">
+          <div class="subcard">
+            <h4>Công cụ độc lập (Tools)</h4>
+            <ul>
+              <li><strong>Xóa thư mục rỗng:</strong> Quét cây thư mục trên luồng nền (bỏ qua symlink), cho phép chọn và xóa hàng loạt thư mục rỗng.</li>
+              <li><strong>Công cụ mã băm (Hash Tool):</strong> Tính nhanh MD5, SHA-1, SHA-256, SHA-384, SHA-512, Blake2b, xxHash, CRC32 trên luồng nền và tô màu đỏ các tệp có mã băm trùng nhau.</li>
+              <li><strong>Ổ đĩa:</strong> Theo dõi dung lượng đã dùng / còn trống của các ổ đĩa trên máy.</li>
+            </ul>
+          </div>
+          <div class="subcard">
+            <h4>Cài đặt hệ thống (Settings)</h4>
+            <ul>
+              <li><strong>Chung:</strong> Hiện thanh công cụ nhanh, hỏi khi thoát, tắt hộp thoại xác nhận, nạp kết quả lần trước, tự ẩn nhóm còn 1 tệp, cho phép phím <code>DEL</code> xóa trực tiếp, lưu đệm hash (<code>hashcache.json</code>), ghi nhật ký (<code>log.txt</code>).</li>
+              <li><strong>Mẫu có sẵn (Presets):</strong> Thêm, sửa, xóa các nhóm phần mở rộng tệp.</li>
+              <li><strong>Giao diện &amp; Chuyển động:</strong> Chuyển nhanh <em>Vũ trụ tối (Cosmic Dark)</em>, <em>Cực quang sáng (Aurora Light)</em> hoặc <em>Xanh cổ điển</em>; bật/tắt nền vũ trụ, <em>Giảm chuyển động</em> và thanh thu phóng <code>80%–160%</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. SHORTCUTS & TIPS -->
+      <section class="panel" id="phim-tat">
+        <h2>11. Phím tắt &amp; Lưu ý sử dụng</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Phím / Thao tác</th>
+              <th>Chức năng tại danh sách kết quả</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Space</code></td><td>Đánh dấu / Bỏ đánh dấu các dòng đang chọn</td></tr>
+            <tr><td><code>Ctrl + A</code></td><td>Chọn tất cả các dòng đang hiển thị</td></tr>
+            <tr><td><code>Ctrl + F</code> / <code>F3</code></td><td>Mở thanh tìm kiếm / Tìm mục tiếp theo</td></tr>
+            <tr><td><code>Ctrl + Click</code> / <code>Shift + Click</code></td><td>Chọn nhiều dòng rời rạc hoặc theo dải</td></tr>
+            <tr><td><code>Delete</code></td><td>Xóa trực tiếp các dòng đang chọn (khi bật tùy chọn trong Cài đặt)</td></tr>
+            <tr><td>Nhấp đúp chuột</td><td>Mở tệp bằng ứng dụng mặc định của Windows</td></tr>
+          </tbody>
+        </table>
+        <div class="callout info">
+          <strong>Lưu ý sao lưu:</strong> Luôn kiểm tra kỹ danh sách đánh dấu và cân nhắc chọn chế độ <em>Xóa vào Thùng rác</em> thay vì xóa vĩnh viễn khi dọn dẹp khối lượng lớn dữ liệu quan trọng.
+        </div>
+      </section>
+
+      <footer class="footer">
+        <strong>VT Duplicate Clean</strong> • Tác giả: <strong>Vong Tình Tán Nhân</strong> • Đồng hành cùng <a href="http://vppdangngoan.shop" target="_blank" rel="noopener noreferrer"><strong>VPP Đặng Ngoan (http://vppdangngoan.shop)</strong></a>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("themeBtn");
+      const saved = localStorage.getItem("vt_guide_theme");
+      if (saved === "light" || saved === "dark") {
+        root.setAttribute("data-theme", saved);
+      }
+      function syncBtn() {
+        const dark = root.getAttribute("data-theme") !== "light";
+        btn.textContent = dark ? "☀ Chế độ Sáng" : "🌙 Chế độ Tối";
+      }
+      syncBtn();
+      btn.addEventListener("click", function () {
+        const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+        root.setAttribute("data-theme", next);
+        localStorage.setItem("vt_guide_theme", next);
+        syncBtn();
+      });
+
+      const input = document.getElementById("filterInput");
+      const panels = Array.from(document.querySelectorAll("#sectionsRoot .panel"));
+      input.addEventListener("input", function () {
+        const q = input.value.trim().toLowerCase();
+        for (const p of panels) {
+          if (!q || p.textContent.toLowerCase().includes(q)) {
+            p.classList.remove("hidden-section");
+          } else {
+            p.classList.add("hidden-section");
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

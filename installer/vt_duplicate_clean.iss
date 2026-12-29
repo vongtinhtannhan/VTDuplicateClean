@@ -1,5 +1,5 @@
 #define MyAppName "VT Duplicate Clean"
-#define MyAppVersion "1.4.0"
+#define MyAppVersion "1.5.0"
 #define MyAppPublisher "Vong Tinh Tan Nhan - VPP Dang Ngoan"
 #define MyAppURL "http://vppdangngoan.shop"
 #define MyAppExeName "vt_duplicate_clean.exe"

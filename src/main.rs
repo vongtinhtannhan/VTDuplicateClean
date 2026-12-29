@@ -7,6 +7,9 @@ mod holo_themes;
 mod hologram;
 mod i18n;
 mod icons;
+mod junk;
+mod junk_rules;
+mod junk_win;
 mod listing;
 mod media;
 mod model;
@@ -18,6 +21,7 @@ mod select;
 mod tab_criteria;
 mod tab_folders;
 mod tab_home;
+mod tab_junk;
 mod tab_listing;
 mod tab_location;
 mod tab_removal;
@@ -445,9 +449,13 @@ impl App {
         i18n::tr(&self.saved.settings.lang, key)
     }
 
-    /// The running scan is on screen, with its hologram behind the whole window.
+    /// A running scan or junk job is on screen, with its hologram behind the whole window.
     pub fn immersive(&self) -> bool {
-        self.job.is_some() && self.tab == MainTab::Scan
+        match self.tab {
+            MainTab::Scan => self.job.is_some(),
+            MainTab::Tools => self.tools_tab == tab_junk::TOOL && self.tools.junk.busy(),
+            _ => false,
+        }
     }
 
     pub fn pal(&self) -> theme::Palette {
@@ -780,9 +788,6 @@ impl App {
                 ui.add_space(4.0);
                 if theme::small_icon_button(ui, Icon::Gear, p.text_light, &self.t("settings")).clicked() && !self.is_busy() {
                     self.tab = MainTab::Settings;
-                }
-                if theme::small_icon_button(ui, Icon::Help, p.text_light, &self.t("help")).clicked() {
-                    self.info(&self.t("help"), self.t("help text"));
                 }
                 if theme::small_icon_button(ui, Icon::Info, p.accent, &self.t("detailed guide html")).clicked() {
                     self.open_html_guide();
@@ -1693,7 +1698,12 @@ impl eframe::App for App {
                 if !theme::palette(self.saved.settings.theme).dark {
                     *ui.visuals_mut() = egui::Visuals::dark();
                 }
-                tab_scan::paint_backdrop(self, ui, full, body_rect.shrink(12.0));
+                let content = body_rect.shrink(12.0);
+                if self.tab == MainTab::Tools {
+                    tab_junk::paint_backdrop(self, ui, full, content);
+                } else {
+                    tab_scan::paint_backdrop(self, ui, full, content);
+                }
             }
 
             let mut top_ui = ui.new_child(egui::UiBuilder::new().max_rect(top_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
@@ -1797,6 +1807,7 @@ fn main() -> eframe::Result<()> {
     let mut open_folder: Option<PathBuf> = None;
     let mut headless_scan: Vec<String> = Vec::new();
     let mut headless_out: Option<PathBuf> = None;
+    let mut open_junk = false;
     let mut i = 1;
     while i < args.len() {
         if args[i] == "--screenshot" && i + 1 < args.len() {
@@ -1816,6 +1827,8 @@ fn main() -> eframe::Result<()> {
                 _ => None,
             };
             i += 1;
+        } else if args[i] == "--junk" {
+            open_junk = true;
         } else if args[i] == "--scan" && i + 1 < args.len() {
             headless_scan.push(args[i + 1].clone());
             i += 1;
@@ -1879,5 +1892,12 @@ fn main() -> eframe::Result<()> {
         vp = vp.with_maximized(true);
     }
     let options = eframe::NativeOptions { viewport: vp, renderer: eframe::Renderer::Glow, ..Default::default() };
-    eframe::run_native("VT Duplicate Clean", options, Box::new(move |cc| Ok(Box::new(App::new(cc, screenshot, screenshot_theme, screenshot_tab, open_folder, &icon)))))
+    eframe::run_native("VT Duplicate Clean", options, Box::new(move |cc| {
+        let mut app = App::new(cc, screenshot, screenshot_theme, screenshot_tab, open_folder, &icon);
+        if open_junk {
+            app.tab = MainTab::Tools;
+            app.tools_tab = tab_junk::TOOL;
+        }
+        Ok(Box::new(app))
+    }))
 }

@@ -56,7 +56,6 @@ are you sure|Are you sure?|Bạn chắc chắn chứ?
 are you sure you want to cancel the scan|A scan is running. Cancel it before exiting.|Đang quét. Hãy huỷ quét trước khi thoát.
 are you sure you want to exit|Are you sure you want to exit?|Bạn có chắc muốn thoát?
 artist||Nghệ sĩ
-attribution and credits|Attribution and credits|Ghi công
 audio match settings|Audio match settings|Cách so âm thanh
 audio mode|Audio mode|Chế độ âm thanh
 audio tags|Audio tags|Thẻ âm thanh
@@ -183,7 +182,6 @@ hash||Mã băm
 hash tool|Hash tool|Công cụ mã băm
 hash video|Hash - whole file (exact)|Mã băm - toàn bộ tệp (chính xác)
 help||Trợ giúp
-help text|1. Scan criteria: choose what counts as a duplicate.\n2. Scan location: add the folders to search.\n3. Start scan.\n4. Duplicate files: mark the copies you want to remove (the Selection Assistant can do it for you).\n5. File removal: delete, move, rename, link or export the marked files.|1. Tiêu chí quét: chọn thế nào là trùng lặp.\n2. Vị trí quét: thêm thư mục cần tìm.\n3. Bắt đầu quét.\n4. Tệp trùng lặp: đánh dấu các bản muốn xoá (Trợ lý chọn có thể làm giúp).\n5. Xử lý tệp: xoá, di chuyển, đổi tên, liên kết hoặc xuất các tệp đã đánh dấu.
 highest image resolution|Largest image dimensions|Ảnh có kích thước lớn nhất
 highest or nonblank|highest/non-blank|cao nhất/không trống
 home||Trang chủ
@@ -649,6 +647,81 @@ effect matrix|Matrix rain|Ma trận
 effect synthwave|Synthwave|Synthwave hoàng hôn
 effect neural|Neural network|Mạng nơ-ron
 effect minimal|Minimal|Tối giản
+junk user temp|Temporary files (older than a day)|Tệp tạm của người dùng (cũ hơn 1 ngày)
+junk crash reports|Crash dumps and error reports|Tệp kết xuất và báo cáo lỗi
+junk thumbnails|Thumbnail and icon cache|Bộ nhớ đệm ảnh thu nhỏ, biểu tượng
+junk graphics cache|Graphics shader cache|Bộ nhớ đệm đồ hoạ (DirectX, NVIDIA, AMD)
+junk internet cache|Windows Internet cache|Bộ nhớ đệm Internet của Windows
+junk recycle bin|Recycle Bin|Thùng rác
+junk windows temp|Windows temporary files|Tệp tạm của Windows
+junk windows logs|Windows servicing logs|Nhật ký bảo trì của Windows
+junk memory dumps|System memory dumps|Tệp kết xuất bộ nhớ hệ thống
+junk windows update|Downloaded Windows updates|Tệp Windows Update đã tải
+junk delivery optimization|Delivery Optimization cache|Bộ nhớ đệm Delivery Optimization
+junk ai models|AI model cache (Hugging Face, PyTorch)|Mô hình AI đã tải về đệm (Hugging Face, PyTorch)
+junk prefetch|Prefetch|Prefetch
+junk component store|Old Windows components (DISM)|Thành phần Windows cũ (DISM)
+junk windows old|Previous Windows (Windows.old)|Bản Windows trước (Windows.old)
+junk restore points|Old restore points (keeps the newest)|Điểm khôi phục cũ (giữ bản mới nhất)
+junk hibernation|Hibernation file (turns hibernation off)|Tệp ngủ đông (tắt ngủ đông)
+note keeps chats|Sign-in, chats and settings stay|Giữ đăng nhập, cuộc trò chuyện, cấu hình
+note keeps settings|Settings, extensions and history stay|Giữ cài đặt, tiện ích, lịch sử
+note downloads again|Downloaded again when needed|Phải tải lại khi cần
+note old chat media|Old pictures in chats may be gone if the server dropped them|Ảnh cũ trong chat có thể mất nếu máy chủ không còn lưu
+note rebuilt slowly|Rebuilt next time, which takes a while|Lần sau phải dựng lại, hơi lâu
+note offline music|Offline music must be downloaded again|Nhạc nghe offline phải tải lại
+note first launch slow|Games load slower the first time|Game nạp lâu ở lần đầu
+note no restore|Cannot be restored afterwards|Hết khôi phục được
+note less debugging|Loses data used to diagnose faults|Mất dữ liệu dò lỗi
+note models again|Models must be downloaded again (large)|Phải tải lại mô hình (dung lượng lớn)
+note slower start|Programs start slower for a while|Ứng dụng khởi động chậm hơn một thời gian
+note takes long|Takes several minutes|Chạy lâu vài phút
+note no rollback|You can no longer go back to the previous Windows|Không quay lại được bản Windows trước
+note fewer restore points|Fewer points to recover the PC from|Ít mốc để khôi phục máy
+note no hibernation|No hibernation or fast startup|Mất ngủ đông và khởi động nhanh
+junk cleaner|Junk cleaner|Dọn rác Windows
+junk scan|Scan for junk|Quét rác
+junk scan first|Press Scan to see how much each item holds. Nothing is deleted by scanning.|Bấm Quét rác để xem dung lượng từng mục. Quét không xoá gì cả.
+junk clean n|Clean {size}…|Dọn {size}…
+junk clean now|Clean now|Dọn ngay
+junk confirm|Clean {size} from these items?|Dọn {size} ở các mục sau?
+junk permanent|Deleted for good: this cannot be undone.|Xoá vĩnh viễn, không hoàn tác được.
+junk understand|I understand:|Tôi hiểu:
+junk basic|Basic|Cơ bản
+junk deep|Deep|Sâu
+junk advanced|Advanced|Nâng cao
+junk none|Untick all|Bỏ chọn hết
+junk basic info|Safe to delete; rebuilt automatically.|Xoá an toàn, tự tạo lại khi cần.
+junk deep info|Frees more; some data is downloaded or built again.|Lấy lại nhiều hơn, một số dữ liệu phải tải hoặc tạo lại.
+junk advanced info|You lose the ability to recover something. Tick one by one.|Mất khả năng khôi phục một thứ gì đó. Tích từng mục.
+junk as admin|Restart as administrator|Chạy lại với quyền quản trị
+junk as admin tip|Needed for the items with a lock|Cần cho các mục có ổ khoá
+junk needs admin|Needs administrator rights|Cần quyền quản trị
+junk app open|running — close it to clean everything|đang mở — đóng để dọn hết
+junk view|View files|Xem tệp
+junk back|Back|Quay lại
+junk largest shown|Showing the {n} largest files.|Hiện {n} tệp lớn nhất.
+junk scanning|Scanning for junk|Đang quét rác
+junk cleaning|Cleaning|Đang dọn rác
+junk found|Junk found|Rác tìm thấy
+junk freed|Space freed|Đã giải phóng
+junk stopped|Scan stopped.|Đã dừng quét.
+junk cleaned|Freed {size} ({files} files). {skipped} files in use were left alone.|Đã giải phóng {size} ({files} tệp). Bỏ qua {skipped} tệp đang được dùng.
+junk cleaned stopped|Stopped. Freed {size} ({files} files), {skipped} left alone.|Đã dừng. Giải phóng {size} ({files} tệp), bỏ qua {skipped} tệp.
+features|Features|Chức năng
+feature duplicates|Finds copies by content, name, size or date; compares similar pictures, audio and video.|Tìm tệp trùng theo nội dung, tên, kích thước, ngày; so ảnh tương tự, âm thanh và video.
+feature folders|Finds folders whose contents are the same.|Tìm các thư mục có nội dung giống nhau.
+feature select title|Selection and cleanup|Chọn và xử lý tệp
+feature select|Marks extra copies by rules, then deletes, moves, links or exports them, checking the kept copy first.|Đánh dấu bản thừa theo quy tắc, rồi xoá, di chuyển, liên kết hoặc xuất danh sách; luôn kiểm tra bản giữ lại trước.
+feature empty|Finds and removes folders with nothing in them.|Tìm và xoá thư mục không chứa gì.
+feature hash|Computes MD5, SHA and other checksums and highlights matching files.|Tính MD5, SHA và các mã băm khác, tô màu tệp trùng mã.
+feature drives|Shows used and free space of every drive.|Xem dung lượng đã dùng và còn trống của các ổ đĩa.
+feature rename|Renames many files by rules, with a preview and undo.|Đổi tên nhiều tệp theo quy tắc, có xem trước và hoàn tác.
+feature listing|Writes the files and folders inside a folder to a text file.|Liệt kê tệp và thư mục ra tệp TXT theo nhiều kiểu.
+feature usage|Shows which folders and files take the most space.|Xem thư mục, tệp nào chiếm nhiều chỗ nhất.
+feature junk|Cleans caches and temporary files of Windows, browsers, AI apps and popular programs.|Dọn bộ nhớ đệm, tệp tạm của Windows, trình duyệt, ứng dụng AI và phần mềm phổ biến.
+feature look title|Appearance|Giao diện
+feature look|Vietnamese and English, three themes and seven full-window scan effects.|Tiếng Việt và English, ba giao diện, bảy hiệu ứng quét phủ toàn cửa sổ.
 "#;
 
 fn table() -> &'static HashMap<&'static str, (&'static str, &'static str)> {

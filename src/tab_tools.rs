@@ -1,4 +1,4 @@
-//! Tools tab: empty folders, hash tool, drives monitor, batch rename, folder listing, disk usage.
+//! Tools tab: empty folders, hash tool, drives monitor, batch rename, folder listing, disk usage, junk cleaner.
 
 use crate::icons::{self, Icon};
 use crate::model::*;
@@ -48,6 +48,7 @@ pub struct ToolsState {
     pub rename: crate::tab_rename::RenameState,
     pub listing: crate::tab_listing::ListingState,
     pub usage: crate::tab_usage::UsageState,
+    pub junk: crate::tab_junk::JunkState,
     /// The sidebar lists every tool, so the page needs no selector of its own.
     pub in_sidebar: bool,
 }
@@ -109,13 +110,14 @@ pub(crate) fn take<T>(slot: &Option<Slot<T>>) -> Option<T> {
 }
 
 /// The tools in `tools_body` order, shown both in this tab and as sidebar shortcuts.
-pub const TOOLS: [(Icon, &str); 6] = [
+pub const TOOLS: [(Icon, &str); 7] = [
     (Icon::Folder, "remove empty folders"),
     (Icon::Hash, "hash tool"),
     (Icon::Drive, "drives"),
     (Icon::Text, "batch rename"),
     (Icon::Save, "folder listing"),
     (Icon::Filter, "disk usage"),
+    (Icon::Trash, "junk cleaner"),
 ];
 
 fn tool_tab(app: &mut App, ui: &mut egui::Ui, idx: usize, icon: Icon, key: &str, w: f32) {
@@ -133,6 +135,11 @@ fn tool_tab(app: &mut App, ui: &mut egui::Ui, idx: usize, icon: Icon, key: &str,
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     poll_jobs(app);
+    // The cleaner's job view leaves the middle of the page to the effect.
+    if app.immersive() {
+        crate::tab_junk::show_busy(app, ui);
+        return;
+    }
     let p = app.pal();
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
@@ -181,6 +188,7 @@ fn tools_body(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
             3 => crate::tab_rename::show(app, ui),
             4 => crate::tab_listing::show(app, ui),
             5 => crate::tab_usage::show(app, ui),
+            crate::tab_junk::TOOL => crate::tab_junk::show(app, ui),
             _ => drives(app, ui),
         }
     });

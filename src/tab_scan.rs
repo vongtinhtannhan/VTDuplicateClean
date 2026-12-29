@@ -77,7 +77,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 }
 
 /// Width of each panel column while a scan runs.
-fn side_width(total: f32) -> f32 {
+pub(crate) fn side_width(total: f32) -> f32 {
     (total * 0.29).clamp(290.0, 390.0).min((total - 12.0) * 0.5)
 }
 

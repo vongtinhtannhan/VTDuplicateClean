@@ -1,9 +1,24 @@
-//! Settings tab: general options, file type presets, Cosmic Light/Dark theme preview, motion & about.
+//! Settings tab: general options, file type presets, Cosmic Light/Dark theme preview, motion & about (with the feature list).
 
 use crate::icons::{self, Icon};
 use crate::theme;
 use crate::{App, Pending};
 use eframe::egui::{self, CornerRadius, RichText, Stroke};
+
+/// What the program does, for the About page: icon, title key, description key.
+const FEATURES: [(Icon, &str, &str); 11] = [
+    (Icon::Duplicate, "duplicate files", "feature duplicates"),
+    (Icon::FolderDup, "duplicate folders", "feature folders"),
+    (Icon::Wand, "feature select title", "feature select"),
+    (Icon::Folder, "remove empty folders", "feature empty"),
+    (Icon::Hash, "hash tool", "feature hash"),
+    (Icon::Drive, "drives", "feature drives"),
+    (Icon::Text, "batch rename", "feature rename"),
+    (Icon::Save, "folder listing", "feature listing"),
+    (Icon::Filter, "disk usage", "feature usage"),
+    (Icon::Trash, "junk cleaner", "feature junk"),
+    (Icon::Orbit, "feature look title", "feature look"),
+];
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let p = app.pal();
@@ -93,19 +108,21 @@ fn presets(app: &mut App, ui: &mut egui::Ui) {
     ui.label(RichText::new(tr("presets info")).color(app.pal().text_light));
     ui.add_space(6.0);
     let mut remove = None;
-    egui::Grid::new("presets").num_columns(3).spacing([10.0, 6.0]).show(ui, |ui| {
-        for (i, (n, pat)) in app.saved.settings.presets.iter_mut().enumerate() {
+    // Fixed widths: a grid sizes its columns from the last frame and squeezes text fields.
+    let name_w = (ui.available_width() * 0.25).clamp(120.0, 200.0);
+    let pattern_w = (ui.available_width() - name_w - 60.0).clamp(160.0, 620.0);
+    for (i, (n, pat)) in app.saved.settings.presets.iter_mut().enumerate() {
+        ui.horizontal(|ui| {
             let mut display_name = crate::i18n::preset_name(&lang, n);
-            if ui.add(egui::TextEdit::singleline(&mut display_name).desired_width(160.0)).changed() {
+            if ui.add_sized([name_w, 26.0], egui::TextEdit::singleline(&mut display_name)).changed() {
                 *n = display_name;
             }
-            ui.add(egui::TextEdit::singleline(pat).desired_width(ui.available_width().clamp(220.0, 500.0)));
-            if ui.small_button("✕").clicked() {
+            ui.add_sized([pattern_w, 26.0], egui::TextEdit::singleline(pat)).on_hover_text(pat.as_str());
+            if ui.button("✕").clicked() {
                 remove = Some(i);
             }
-            ui.end_row();
-        }
-    });
+        });
+    }
     if let Some(i) = remove {
         app.saved.settings.presets.remove(i);
     }
@@ -195,7 +212,40 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
     }
     ui.add_space(8.0);
     ui.label(RichText::new(tr("always remember that data should be backed up regularly")).color(p.text_light));
-    ui.add_space(8.0);
-    ui.label(theme::bold(tr("attribution and credits"), 14.0));
-    ui.label(RichText::new("egui / eframe, image, lofty, trash, rfd, RustCrypto hashes, blake2, xxhash-rust, crc32fast, sysinfo, regex, serde, chrono, strsim, mslnk").small().color(p.text_light));
+    ui.add_space(12.0);
+    theme::laser_divider(ui, &p);
+    ui.add_space(6.0);
+    ui.label(theme::bold(tr("features"), 15.0).color(p.accent));
+    ui.add_space(4.0);
+    let columns = if ui.available_width() >= 760.0 { 2 } else { 1 };
+    for row in FEATURES.chunks(columns) {
+        ui.columns(columns, |cols| {
+            for (ui, (icon, title, text)) in cols.iter_mut().zip(row) {
+                ui.horizontal_top(|ui| {
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
+                    icons::paint(ui.painter(), *icon, r, p.accent2);
+                    ui.vertical(|ui| {
+                        ui.label(theme::bold(tr(title), 13.5));
+                        ui.label(RichText::new(tr(text)).color(p.text_light));
+                    });
+                });
+                ui.add_space(8.0);
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_feature_is_translated() {
+        for (_, title, text) in FEATURES {
+            for key in [title, text] {
+                assert_ne!(crate::i18n::tr("vi", key), key);
+                assert_ne!(crate::i18n::tr("en", key), key);
+            }
+        }
+    }
 }

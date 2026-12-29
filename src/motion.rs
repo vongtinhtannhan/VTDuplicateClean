@@ -11,6 +11,8 @@ pub struct MotionState {
     pub clock: f64,
     pub last_time: Option<f64>,
     pub smooth_progress: f32,
+    /// Time of the scan hologram, which freezes while paused.
+    pub scan_time: f64,
     pub nav_y: Option<f32>,
     pub transitioning: bool,
 }

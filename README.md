@@ -2,7 +2,7 @@
 
 **VT Duplicate Clean** là ứng dụng desktop viết bằng Rust, giúp tìm, xem lại và xử lý tệp trùng lặp. Ứng dụng hỗ trợ so sánh tệp thông thường, ảnh, âm thanh, video; nhiều tiêu chí lọc; công cụ chọn bản cần giữ; và các thao tác dọn dẹp có bước xác nhận.
 
-Phiên bản mã nguồn hiện tại: **1.3.1**.
+Phiên bản mã nguồn hiện tại: **1.4.0**.
 
 ## Tính năng
 
@@ -47,9 +47,14 @@ Với các tệp đã đánh dấu, ứng dụng có thể:
 - **Công cụ mã băm:** tính mã băm cho tệp và nhận diện mã trùng.
 - **Thư mục rỗng:** tìm, chọn và xóa các thư mục rỗng.
 - **Ổ đĩa:** xem dung lượng và trạng thái ổ đĩa.
+- **Đổi tên hàng loạt:** tìm và thay (kể cả biểu thức chính quy), tiền tố/hậu tố, đổi hoa thường, bỏ dấu tiếng Việt, đánh số; xem trước, không ghi đè tệp đã có và hoàn tác được lần đổi gần nhất.
+- **Liệt kê thư mục ra TXT:** dạng cây, chỉ tên, đường dẫn tương đối hoặc đầy đủ; sao chép hoặc lưu tệp.
+- **Phân tích dung lượng:** xem thư mục con theo dung lượng, 200 tệp lớn nhất, thống kê theo loại; đưa vào Thùng rác (chỉ trên ổ cứng trong máy) và xuất báo cáo TXT.
+- Các công cụ có lối tắt ngay ở thanh bên.
 - Có các mẫu quét nhanh; lưu/nạp cấu hình quét và tùy chọn lưu kèm kết quả. Có thể nhập danh sách kết quả từ CSV.
 - Tạo **thư mục ảo** làm chỉ mục ngoại tuyến cho thiết bị lưu trữ rời; các mục ảo chỉ dùng để đối chiếu, không thể xóa trực tiếp.
 - Giao diện hỗ trợ tiếng Việt và English, các giao diện Cosmic Dark, Aurora Light và Classic, cùng tùy chỉnh thu phóng và giảm chuyển động.
+- Bảy hiệu ứng nền khi quét, chọn trong **Cài đặt → Giao diện**: Radar HUD, Cầu hạt, Siêu tân tinh, Ma trận, Synthwave hoàng hôn, Mạng nơ-ron và Tối giản.
 
 ## Quy trình sử dụng nhanh
 

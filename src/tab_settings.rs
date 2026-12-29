@@ -157,6 +157,12 @@ fn themes(app: &mut App, ui: &mut egui::Ui) {
 
     ui.add_space(12.0);
     theme::laser_divider(ui, &p);
+    ui.horizontal_wrapped(|ui| {
+        ui.label(tr("scan effect"));
+        for (i, key) in crate::hologram::STYLES.into_iter().enumerate() {
+            ui.selectable_value(&mut app.saved.settings.scan_effect, i, tr(key));
+        }
+    });
     ui.checkbox(&mut app.saved.settings.cosmic_bg, tr("cosmic effects"));
     ui.checkbox(&mut app.saved.settings.motion_reduced, tr("reduced motion"));
     ui.add_space(6.0);

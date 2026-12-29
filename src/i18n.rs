@@ -569,6 +569,86 @@ data scanned|Data scanned|Dữ liệu đã quét
 data processed|Data read / hashed|Dữ liệu đã đọc / băm
 average speed|Average speed|Tốc độ trung bình
 speed graph|Speed telemetry|Biểu đồ tốc độ
+batch rename|Batch rename|Đổi tên hàng loạt
+use regex|Regular expression|Biểu thức chính quy
+find text|Find|Tìm
+replace with|Replace with|Thay bằng
+remove accents|Remove Vietnamese accents|Bỏ dấu tiếng Việt
+letter case|Letter case|Hoa/thường
+keep|Keep|Giữ nguyên
+lowercase|lowercase|chữ thường
+uppercase|UPPERCASE|CHỮ HOA
+title case|Title Case|Viết Hoa Mỗi Từ
+numbering|Numbering|Đánh số
+start number|Start at|Bắt đầu từ
+step|Step|Bước
+digits|Digits|Số chữ số
+number first|Number at the start|Đặt số ở đầu
+extension|Extension|Phần mở rộng
+new extension|Replace with...|Thay mới...
+file pattern|File pattern|Mẫu tệp
+old name|Current name|Tên cũ
+new name|New name|Tên mới
+apply rename|Rename files|Đổi tên
+undo rename|Undo last rename|Hoàn tác lần đổi gần nhất
+status invalid|Invalid name|Tên không hợp lệ
+status duplicate|Same new name|Trùng tên mới
+status exists|Name already taken|Tên đã tồn tại
+status missing|File not found|Không tìm thấy tệp
+bad regex|Invalid regular expression|Biểu thức chính quy không hợp lệ
+rename result|{n} renamed, {f} failed|Đã đổi {n} tệp, lỗi {f}
+file count|{n} files|{n} tệp
+folder listing|List folder to TXT|Liệt kê thư mục ra TXT
+include items|List|Liệt kê
+files and folders|Files and folders|Tệp và thư mục
+files only|Files only|Chỉ tệp
+folders only|Folders only|Chỉ thư mục
+max depth|Depth|Độ sâu
+unlimited|Unlimited|Không giới hạn
+skip hidden items|Skip hidden items|Bỏ qua mục ẩn
+output style|Layout|Kiểu trình bày
+style tree|Tree|Dạng cây
+style name|Name only|Chỉ tên
+style relative|Relative path|Đường dẫn tương đối
+style full path|Full path|Đường dẫn đầy đủ
+with size|Include size|Kèm kích thước
+with date|Include modified date|Kèm ngày sửa
+create list|Create list|Tạo danh sách
+copy all|Copy all|Sao chép tất cả
+save txt|Save TXT...|Lưu TXT...
+listing summary|{files} files, {folders} folders, {errors} unreadable|{files} tệp, {folders} thư mục, {errors} mục không đọc được
+preview truncated|Showing the first {n} lines; copy and save include everything|Chỉ hiện {n} dòng đầu; sao chép và lưu vẫn lấy đủ
+listing failed|The folder could not be read|Không đọc được thư mục
+save failed|Could not save|Không lưu được
+file saved|Saved|Đã lưu
+protected skipped|{n} files in system folders were skipped|Đã bỏ qua {n} tệp trong thư mục hệ thống
+unreadable skipped|{n} items could not be read|{n} mục không đọc được
+disk usage|Disk usage|Phân tích dung lượng
+analyze|Analyze|Phân tích
+usage summary|{size} in {files} files and {folders} folders|Tổng {size} · {files} tệp · {folders} thư mục
+view folders|Subfolders|Thư mục con
+view largest|Largest files|Tệp lớn nhất
+view types|By type|Theo loại
+up one level|Up one level|Lên một cấp
+open in explorer|Open|Mở
+copy path|Copy path|Chép đường dẫn
+to recycle bin|Recycle|Vào Thùng rác
+confirm recycle|Move this item ({size}) to the Recycle Bin?|Đưa mục này ({size}) vào Thùng rác?
+moving to recycle bin|Moving to the Recycle Bin...|Đang đưa vào Thùng rác...
+moved to recycle bin|Moved to the Recycle Bin|Đã đưa vào Thùng rác
+recycle failed|Could not move to the Recycle Bin|Không đưa vào Thùng rác được
+trash blocked root|A drive root cannot be deleted|Không xoá được gốc ổ đĩa
+trash blocked drive|This drive has no Recycle Bin, so nothing is deleted here|Ổ này không có Thùng rác nên không xoá ở đây
+trash blocked system|Protected system or profile location|Vị trí hệ thống hoặc hồ sơ được bảo vệ
+no extension|(no extension)|(không có đuôi)
+scan effect|Scan effect|Hiệu ứng quét
+effect hud|Radar HUD|Radar HUD
+effect globe|Particle globe|Cầu hạt
+effect nova|Supernova (strongest)|Siêu tân tinh (mạnh nhất)
+effect matrix|Matrix rain|Ma trận
+effect synthwave|Synthwave|Synthwave hoàng hôn
+effect neural|Neural network|Mạng nơ-ron
+effect minimal|Minimal|Tối giản
 "#;
 
 fn table() -> &'static HashMap<&'static str, (&'static str, &'static str)> {
@@ -638,4 +718,41 @@ pub fn scan_mode_summary(lang: &str, summary: &str) -> String {
         .find(|key| matches_label(key, suffix))
         .map_or_else(|| suffix.to_owned(), |key| tr(lang, key));
     format!("{mode_label}: {detail_label} ({suffix})")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_rename_keys_are_translated() {
+        for k in [
+            "batch rename", "use regex", "find text", "replace with", "remove accents", "letter case", "keep",
+            "lowercase", "uppercase", "title case", "numbering", "start number", "step", "digits", "number first",
+            "extension", "new extension", "file pattern", "old name", "new name", "apply rename", "undo rename",
+            "status invalid", "status duplicate", "status exists", "status missing", "bad regex", "rename result",
+            "file count", "protected skipped", "unreadable skipped",
+        ] {
+            assert_ne!(tr("vi", k), tr("en", k), "{k}");
+        }
+    }
+
+    #[test]
+    fn folder_listing_keys_are_translated() {
+        for k in [
+            "folder listing", "include items", "files and folders", "files only", "folders only", "max depth", "unlimited",
+            "skip hidden items", "output style", "style tree", "style name", "style relative", "style full path",
+            "with size", "with date", "create list", "copy all", "save txt", "listing summary", "preview truncated",
+            "listing failed", "save failed", "file saved",
+        ] {
+            assert_ne!(tr("vi", k), tr("en", k), "{k}");
+        }
+    }
+
+    #[test]
+    fn disk_usage_keys_are_translated() {
+        for k in ["disk usage", "analyze", "usage summary", "view folders", "view largest", "view types", "up one level", "open in explorer", "copy path", "to recycle bin", "confirm recycle", "moving to recycle bin", "moved to recycle bin", "recycle failed", "trash blocked root", "trash blocked drive", "trash blocked system", "no extension"] {
+            assert_ne!(tr("vi", k), tr("en", k), "{k}");
+        }
+    }
 }

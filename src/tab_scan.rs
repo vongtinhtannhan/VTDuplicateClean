@@ -44,8 +44,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let p = app.pal();
     let full = ui.available_rect_before_wrap();
     let gap = 12.0;
-    let left_w = ((full.width() - gap) * 0.48).max(360.0);
-    let right_w = (full.width() - gap - left_w).max(320.0);
+    let scanning = app.job.is_some();
+    let (left_w, right_w, between) = if scanning {
+        let side = side_width(full.width());
+        (side, side, (full.width() - 2.0 * side - 2.0 * ui.spacing().item_spacing.x).max(gap))
+    } else {
+        let left = ((full.width() - gap) * 0.48).max(360.0);
+        (left, (full.width() - gap - left).max(320.0), gap)
+    };
 
     egui::ScrollArea::vertical().id_salt("scanscroll").auto_shrink([false, false]).show(ui, |ui| {
         ui.horizontal_top(|ui| {
@@ -61,12 +67,64 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     charts(app, ui, &p);
                 });
             });
-            ui.add_space(gap);
+            ui.add_space(between);
             ui.vertical(|ui| {
                 ui.set_width(right_w);
                 mission_telemetry(app, ui, &p);
             });
         });
+    });
+}
+
+/// Width of each panel column while a scan runs.
+fn side_width(total: f32) -> f32 {
+    (total * 0.29).clamp(290.0, 390.0).min((total - 12.0) * 0.5)
+}
+
+/// The holographic backdrop of a running scan, over the whole window.
+pub fn paint_backdrop(app: &mut App, ui: &egui::Ui, window: egui::Rect, content: egui::Rect) {
+    let reduced = app.saved.settings.motion_reduced;
+    let Some(j) = &app.job else { return };
+    let g = j.progress.lock().unwrap().snapshot();
+    let paused = j.pause.load(Ordering::Relaxed);
+    let cancelling = j.cancel.load(Ordering::Relaxed);
+    let el = j.elapsed().as_secs();
+    let target = if g.to_process > 0 { (g.processed as f32 / g.to_process as f32).clamp(0.0, 1.0) } else { 0.0 };
+    let dt = ui.input(|i| i.stable_dt).min(0.1);
+    let smooth = app.motion.approach_progress(target, dt, reduced);
+    if !paused && !reduced {
+        app.motion.scan_time += f64::from(dt);
+    }
+    let stage = app.t(if cancelling { "cancelling" } else if paused { "paused" } else { g.stage });
+    // Until the work is counted, the core shows how many files were found.
+    let (value, caption) = if g.to_process > 0 {
+        (format!("{}%", (smooth * 100.0).round() as u32), stage)
+    } else {
+        (g.files_found.to_string(), app.t("files"))
+    };
+    let speed = if g.bytes_per_sec > 0.0 {
+        format_speed(g.bytes_per_sec)
+    } else {
+        format_rate(g.files_per_sec, &app.t("files_per_sec_unit"))
+    };
+    // The clear area between the two columns, or all of it when the window is too narrow.
+    let inset = side_width(content.width()) + 12.0;
+    let focus = if content.width() - 2.0 * inset >= 280.0 { content.shrink2(vec2(inset, 0.0)) } else { content };
+    crate::hologram::scan_hologram(ui.painter(), window, focus, app.saved.settings.scan_effect, &crate::hologram::HoloSpec {
+        time: app.motion.scan_time,
+        progress: smooth,
+        paused,
+        reduced,
+        value: &value,
+        caption: &caption,
+        readouts: [
+            (app.t("total time taken"), format!("{}:{:02}:{:02}", el / 3600, (el / 60) % 60, el % 60)),
+            (app.t("files"), g.files_found.to_string()),
+            (app.t("scan speed"), speed),
+            (app.t("data scanned"), format_size(g.bytes_found)),
+        ],
+        current: &g.current,
+        history: if g.io_history.len() >= 2 { &g.io_history } else { &g.rate_history },
     });
 }
 
@@ -307,20 +365,7 @@ fn mission_telemetry(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
         let g = j.progress.lock().unwrap().snapshot();
         let paused = j.pause.load(Ordering::Relaxed);
         let cancelling = j.cancel.load(Ordering::Relaxed);
-        let el = j.elapsed().as_secs();
-        let target_pct = if g.to_process > 0 {
-            (g.processed as f32 / g.to_process as f32).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        let dt = ui.input(|i| i.stable_dt).min(0.1);
-        let smooth = app.motion.approach_progress(target_pct, dt, reduced);
-        let pct_text = if g.to_process > 0 {
-            format!("{}%", (smooth * 100.0).round() as u32)
-        } else {
-            "...".into()
-        };
-        let status = if paused { DialStatus::Paused } else { DialStatus::Active };
+        let smooth = app.motion.smooth_progress;
         let stage = if cancelling {
             app.t("cancelling")
         } else if paused {
@@ -343,51 +388,27 @@ fn mission_telemetry(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
 
         theme::panel_frame(p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            let stage_rect = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 224.0));
-            let stage_col = if paused { p.warning } else { p.accent };
-            motion::paint_3d_scan_stage(ui.painter(), stage_rect, p, clock, !paused, stage_col, reduced);
-            ui.horizontal(|ui| {
-                motion::orbital_dial(ui, p, DialSpec { clock, progress: smooth, status, center_label: &pct_text, sub_label: &stage, mode_icon: mode_ic, reduced });
-                ui.add_space(16.0);
-                ui.vertical(|ui| {
-                    ui.label(RichText::new(app.t("total time taken")).size(12.5).color(p.text_light));
-                    ui.label(RichText::new(format!("{}:{:02}:{:02}", el / 3600, (el / 60) % 60, el % 60)).size(28.0).monospace().color(p.accent).strong());
-                    ui.add_space(4.0);
-                    ui.horizontal_wrapped(|ui| {
-                        theme::badge_pill(
-                            ui,
-                            &stage,
-                            if paused { p.warning } else { p.accent },
-                            p.panel_alt,
-                            if paused { p.warning } else { p.border_laser },
-                        );
-                        if let Some(ref eta) = eta_str {
-                            theme::badge_pill(
-                                ui,
-                                &format!("{}: ~{eta}", app.t("eta")),
-                                p.text,
-                                p.panel_alt,
-                                p.border,
-                            );
-                        }
-                    });
-                    ui.add_space(6.0);
-                    ui.horizontal_wrapped(|ui| {
-                        if let Some(ref io) = live_io_str {
-                            theme::badge_pill(ui, io, p.success, p.panel_alt, p.success.gamma_multiply(0.55));
-                        }
-                        theme::badge_pill(ui, &live_rate_str, p.accent2, p.panel_alt, p.accent2.gamma_multiply(0.50));
-                    });
-                });
+            ui.horizontal_wrapped(|ui| {
+                theme::badge_pill(ui, &stage, if paused { p.warning } else { p.accent }, p.panel_alt, if paused { p.warning } else { p.border_laser });
+                if let Some(ref eta) = eta_str {
+                    theme::badge_pill(ui, &format!("{}: ~{eta}", app.t("eta")), p.text, p.panel_alt, p.border);
+                }
+                theme::badge_pill(ui, &live_rate_str, p.accent2, p.panel_alt, p.accent2.gamma_multiply(0.50));
             });
-            ui.add_space(10.0);
-            let s1 = app.t("stage discover");
-            let s2 = app.t("stage quick");
-            let s3 = app.t("stage verify");
-            let s4 = app.t("stage analyze");
-            let s5 = app.t("stage folders");
-            let names = [s1.as_str(), s2.as_str(), s3.as_str(), s4.as_str(), s5.as_str()];
-            motion::pipeline_stepper(ui, p, &names, stage_index(g.stage), false, clock, reduced);
+            ui.add_space(8.0);
+            let now = stage_index(g.stage);
+            for (i, key) in ["stage discover", "stage quick", "stage verify", "stage analyze", "stage folders"].into_iter().enumerate() {
+                let (mark, col) = match i.cmp(&now) {
+                    std::cmp::Ordering::Less => (Icon::Check, p.success),
+                    std::cmp::Ordering::Equal => (Icon::Play, if paused { p.warning } else { p.accent }),
+                    std::cmp::Ordering::Greater => (Icon::Orbit, p.text_light),
+                };
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::hover());
+                    icons::paint(ui.painter(), mark, r.shrink(2.0), col);
+                    ui.label(RichText::new(app.t(key)).size(12.5).color(if i == now { p.text } else { col }));
+                });
+            }
         });
 
         ui.add_space(12.0);
@@ -440,8 +461,6 @@ fn mission_telemetry(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
             }
             ui.add_space(8.0);
             motion::laser_progress_bar(ui, p, motion::LaserBarSpec { fraction: smooth, height: 8.0, col: if paused { p.warning } else { p.accent }, clock, active: !paused, reduced });
-            ui.add_space(4.0);
-            ui.add(egui::Label::new(RichText::new(&g.current).size(11.5).monospace().color(p.text_light)).truncate());
         });
         return;
     }

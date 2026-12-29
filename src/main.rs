@@ -1,24 +1,34 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod hashing;
+mod holo_hud;
+mod holo_nova;
+mod holo_themes;
+mod hologram;
 mod i18n;
 mod icons;
+mod listing;
 mod media;
 mod model;
 mod motion;
 mod ops;
+mod rename;
 mod scan;
 mod select;
 mod tab_criteria;
 mod tab_folders;
 mod tab_home;
+mod tab_listing;
 mod tab_location;
 mod tab_removal;
+mod tab_rename;
 mod tab_results;
 mod tab_scan;
 mod tab_settings;
 mod tab_tools;
+mod tab_usage;
 mod theme;
+mod usage;
 
 use eframe::egui::{self, pos2, vec2, Color32, CornerRadius, RichText, Stroke};
 use icons::Icon;
@@ -103,6 +113,8 @@ pub struct Settings {
     pub zoom: f32,
     pub motion_reduced: bool,
     pub cosmic_bg: bool,
+    /// Index into `hologram::STYLES`.
+    pub scan_effect: usize,
     pub sidebar_collapsed: bool,
     pub find_dup_folders: bool,
     pub prevent_sleep: bool,
@@ -153,6 +165,7 @@ impl Default for Settings {
             zoom: 1.0,
             motion_reduced: false,
             cosmic_bg: true,
+            scan_effect: 2,
             sidebar_collapsed: false,
             find_dup_folders: true,
             prevent_sleep: false,
@@ -432,8 +445,23 @@ impl App {
         i18n::tr(&self.saved.settings.lang, key)
     }
 
+    /// The running scan is on screen, with its hologram behind the whole window.
+    pub fn immersive(&self) -> bool {
+        self.job.is_some() && self.tab == MainTab::Scan
+    }
+
     pub fn pal(&self) -> theme::Palette {
-        theme::palette(self.saved.settings.theme)
+        let p = theme::palette(self.saved.settings.theme);
+        if !self.immersive() {
+            return p;
+        }
+        // Dark, see-through panels so the backdrop shows.
+        let mut p = if p.dark { p } else { theme::palette(0) };
+        let glass = |c: Color32, alpha: u8| Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha);
+        p.panel = glass(p.panel, 178);
+        p.panel_alt = glass(p.panel_alt, 170);
+        p.card = glass(p.card, 190);
+        p
     }
 
     pub fn save_settings(&self) {
@@ -828,10 +856,14 @@ impl App {
             None
         };
 
-        let draw_item = |ui: &mut egui::Ui, tab: MainTab, icon: Icon, icon_col: Color32, label: String, badge: Option<String>, enabled: bool, target_y: &mut Option<f32>, next_tab: &mut Option<MainTab>| {
-            let selected = current_tab == tab;
+        let current_tool = self.tools_tab;
+        let mut next_tool: Option<usize> = None;
+
+        // `tool` marks a shortcut to one entry of the Tools tab; returns true when clicked.
+        let draw_row = |ui: &mut egui::Ui, tab: MainTab, tool: Option<usize>, height: f32, icon: Icon, icon_col: Color32, label: String, badge: Option<String>, enabled: bool, target_y: &mut Option<f32>| -> bool {
+            let selected = current_tab == tab && tool.is_none_or(|i| i == current_tool);
             let row_w = ui.available_width();
-            let (r, resp) = ui.allocate_exact_size(vec2(row_w, 34.0), egui::Sense::click());
+            let (r, resp) = ui.allocate_exact_size(vec2(row_w, height), egui::Sense::click());
             if selected {
                 *target_y = Some(r.center().y);
             }
@@ -877,7 +909,10 @@ impl App {
             } else {
                 resp.clone().on_hover_text(label);
             }
-            if resp.clicked() && enabled {
+            resp.clicked() && enabled
+        };
+        let draw_item = |ui: &mut egui::Ui, tab: MainTab, icon: Icon, icon_col: Color32, label: String, badge: Option<String>, enabled: bool, target_y: &mut Option<f32>, next_tab: &mut Option<MainTab>| {
+            if draw_row(ui, tab, None, 34.0, icon, icon_col, label, badge, enabled, target_y) {
                 *next_tab = Some(tab);
             }
         };
@@ -924,13 +959,29 @@ impl App {
             draw_item(ui, MainTab::Removal, Icon::Trash, p.removal, self.t("file removal"), rem_badge, !scanning, &mut target_y, &mut next_tab);
         }
 
-        let sec_sys = self.t("section system");
+        // One shortcut per tool above Settings; a short window keeps the single Tools entry.
+        const TOOL_ROW: f32 = 26.0;
+        let gap = ui.spacing().item_spacing.y;
+        let needed = (TOOL_ROW + gap) * tab_tools::TOOLS.len() as f32 + 74.0;
+        let shortcuts = ui.available_height() >= needed;
+        self.tools.in_sidebar = shortcuts;
+        let sec_sys = self.t(if shortcuts { "tools" } else { "section system" });
         let lbl_tools = self.t("tools");
         let lbl_settings = self.t("settings");
+        let tools: Vec<(Icon, String)> = tab_tools::TOOLS.iter().map(|(icon, key)| (*icon, self.t(key))).collect();
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
             ui.add_space(4.0);
             draw_item(ui, MainTab::Settings, Icon::Gear, Color32::from_rgb(0xF5, 0x9E, 0x0B), lbl_settings, None, !busy, &mut target_y, &mut next_tab);
-            draw_item(ui, MainTab::Tools, Icon::Toolbox, p.accent2, lbl_tools, None, !busy, &mut target_y, &mut next_tab);
+            if shortcuts {
+                // Bottom-up layout, so the last tool is drawn first.
+                for (i, (icon, label)) in tools.into_iter().enumerate().rev() {
+                    if draw_row(ui, MainTab::Tools, Some(i), TOOL_ROW, icon, p.accent2, label, None, !busy, &mut target_y) {
+                        next_tool = Some(i);
+                    }
+                }
+            } else {
+                draw_item(ui, MainTab::Tools, Icon::Toolbox, p.accent2, lbl_tools, None, !busy, &mut target_y, &mut next_tab);
+            }
             if !collapsed {
                 theme::laser_divider(ui, &p);
                 ui.horizontal(|ui| {
@@ -940,6 +991,10 @@ impl App {
             }
         });
 
+        if let Some(i) = next_tool {
+            self.tools_tab = i;
+            self.tab = MainTab::Tools;
+        }
         if let Some(tab) = next_tab {
             self.tab = tab;
         }
@@ -1633,6 +1688,14 @@ impl eframe::App for App {
             let rail_rect = egui::Rect::from_min_max(pos2(full.left(), top_rect.bottom()), pos2(full.left() + rail_w, bot_rect.top()));
             let body_rect = egui::Rect::from_min_max(pos2(rail_rect.right(), top_rect.bottom()), pos2(full.right(), bot_rect.top()));
 
+            if self.immersive() {
+                // Widgets need their dark colours on the backdrop, whatever the theme.
+                if !theme::palette(self.saved.settings.theme).dark {
+                    *ui.visuals_mut() = egui::Visuals::dark();
+                }
+                tab_scan::paint_backdrop(self, ui, full, body_rect.shrink(12.0));
+            }
+
             let mut top_ui = ui.new_child(egui::UiBuilder::new().max_rect(top_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
             top_ui.set_clip_rect(top_rect);
             self.top_command_bar(&mut top_ui, &ctx);
@@ -1711,7 +1774,10 @@ impl eframe::App for App {
             || self.tools.hash_job.is_some()
             || self.thumb_inflight.load(Ordering::Relaxed) > 0
             || !self.thumb_pending.is_empty();
-        if bg_active || self.motion.transitioning {
+        if self.immersive() && !self.saved.settings.motion_reduced {
+            // The scan backdrop animates at full frame rate.
+            ctx.request_repaint_after(std::time::Duration::from_millis(16));
+        } else if bg_active || self.motion.transitioning {
             ctx.request_repaint_after(std::time::Duration::from_millis(33));
         } else if !self.saved.settings.motion_reduced && self.screenshot.is_none() {
             if self.tab == MainTab::Scan {

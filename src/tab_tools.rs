@@ -1,4 +1,4 @@
-//! Tools tab: async remove empty folders, async hash tool, and cosmic drives monitor.
+//! Tools tab: empty folders, hash tool, drives monitor, batch rename, folder listing, disk usage.
 
 use crate::icons::{self, Icon};
 use crate::model::*;
@@ -45,6 +45,11 @@ pub struct ToolsState {
     pub hash_type: usize,
     pub hash_sub: bool,
     pub hash_job: Option<HashJob>,
+    pub rename: crate::tab_rename::RenameState,
+    pub listing: crate::tab_listing::ListingState,
+    pub usage: crate::tab_usage::UsageState,
+    /// The sidebar lists every tool, so the page needs no selector of its own.
+    pub in_sidebar: bool,
 }
 
 fn find_empty_sync(dir: &std::path::Path, out: &mut Vec<String>, count: &mut usize, cancel: &AtomicBool, p: &Arc<Mutex<EmptyProgress>>, ctx: &egui::Context) -> bool {
@@ -85,6 +90,34 @@ fn find_empty_sync(dir: &std::path::Path, out: &mut Vec<String>, count: &mut usi
     empty
 }
 
+pub(crate) type Slot<T> = Arc<Mutex<Option<T>>>;
+
+/// Run `work` off the UI thread; the slot fills when it is done.
+pub(crate) fn background<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Slot<T> {
+    let slot: Slot<T> = Arc::new(Mutex::new(None));
+    let (out, ctx) = (slot.clone(), ctx.clone());
+    std::thread::spawn(move || {
+        let value = work();
+        *out.lock().unwrap() = Some(value);
+        ctx.request_repaint();
+    });
+    slot
+}
+
+pub(crate) fn take<T>(slot: &Option<Slot<T>>) -> Option<T> {
+    slot.as_ref().and_then(|s| s.lock().unwrap().take())
+}
+
+/// The tools in `tools_body` order, shown both in this tab and as sidebar shortcuts.
+pub const TOOLS: [(Icon, &str); 6] = [
+    (Icon::Folder, "remove empty folders"),
+    (Icon::Hash, "hash tool"),
+    (Icon::Drive, "drives"),
+    (Icon::Text, "batch rename"),
+    (Icon::Save, "folder listing"),
+    (Icon::Filter, "disk usage"),
+];
+
 fn tool_tab(app: &mut App, ui: &mut egui::Ui, idx: usize, icon: Icon, key: &str, w: f32) {
     let p = app.pal();
     let sel = app.tools_tab == idx;
@@ -110,13 +143,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(8.0);
     let full_w = ui.available_width();
     let side_w = 216.0;
-    if full_w >= 760.0 {
+    if app.tools.in_sidebar {
+        tools_body(app, ui, &p);
+    } else if full_w >= 760.0 {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
-                tool_tab(app, ui, 0, Icon::Folder, "remove empty folders", side_w);
-                tool_tab(app, ui, 1, Icon::Hash, "hash tool", side_w);
-                tool_tab(app, ui, 2, Icon::Drive, "drives", side_w);
+                for (i, (icon, key)) in TOOLS.into_iter().enumerate() {
+                    tool_tab(app, ui, i, icon, key, side_w);
+                }
             });
             ui.add_space(12.0);
             ui.vertical(|ui| {
@@ -127,9 +162,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     } else {
         ui.horizontal_wrapped(|ui| {
             let tw = ((full_w - 10.0) * 0.5).max(160.0);
-            tool_tab(app, ui, 0, Icon::Folder, "remove empty folders", tw);
-            tool_tab(app, ui, 1, Icon::Hash, "hash tool", tw);
-            tool_tab(app, ui, 2, Icon::Drive, "drives", tw);
+            for (i, (icon, key)) in TOOLS.into_iter().enumerate() {
+                tool_tab(app, ui, i, icon, key, tw);
+            }
         });
         ui.add_space(8.0);
         tools_body(app, ui, &p);
@@ -143,6 +178,9 @@ fn tools_body(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
         match app.tools_tab {
             0 => empty_folders(app, ui),
             1 => hash_tool(app, ui),
+            3 => crate::tab_rename::show(app, ui),
+            4 => crate::tab_listing::show(app, ui),
+            5 => crate::tab_usage::show(app, ui),
             _ => drives(app, ui),
         }
     });

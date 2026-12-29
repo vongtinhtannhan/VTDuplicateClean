@@ -356,6 +356,28 @@ fn charts(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
     });
 }
 
+/// Processor and memory gauges.
+pub(crate) fn system_load(mon: &mut crate::sysmon::SysMon, ui: &mut egui::Ui, p: &theme::Palette) {
+    mon.sample();
+    let memory = if mon.total > 0 { mon.used as f32 / mon.total as f32 } else { 0.0 };
+    let gauges = [
+        ("CPU", mon.cpu.map_or(0.0, |c| c / 100.0), mon.cpu.map_or_else(|| "—".into(), |c| format!("{c:.0}%"))),
+        ("RAM", memory, format!("{} / {}  ({:.0}%)", format_size(mon.used), format_size(mon.total), memory * 100.0)),
+    ];
+    for (name, part, text) in gauges {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(name).size(12.0).strong().color(p.text_light));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(RichText::new(text).monospace().size(12.0));
+            });
+        });
+        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 5.0), egui::Sense::hover());
+        let colour = if part >= 0.9 { p.removal } else if part >= 0.7 { p.warning } else { p.accent };
+        ui.painter().rect_filled(bar, 2.5, p.panel_alt);
+        ui.painter().rect_filled(egui::Rect::from_min_size(bar.min, vec2(bar.width() * part.clamp(0.0, 1.0), bar.height())), 2.5, colour);
+    }
+}
+
 fn mission_telemetry(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
     let reduced = app.saved.settings.motion_reduced;
     let clock = app.motion.clock;
@@ -409,6 +431,8 @@ fn mission_telemetry(app: &mut App, ui: &mut egui::Ui, p: &theme::Palette) {
                     ui.label(RichText::new(app.t(key)).size(12.5).color(if i == now { p.text } else { col }));
                 });
             }
+            ui.add_space(8.0);
+            system_load(&mut app.sysmon, ui, p);
         });
 
         ui.add_space(12.0);

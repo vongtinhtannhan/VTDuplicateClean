@@ -55,6 +55,14 @@ struct Job {
     started: Instant,
     history: Vec<f32>,
     sampled: (Instant, usize),
+    /// Set when cleaning ends; the panel then stays until the user closes it.
+    finished: Option<Finished>,
+}
+
+struct Finished {
+    summary: String,
+    errors: Vec<String>,
+    seconds: u64,
 }
 
 #[derive(Default)]
@@ -163,7 +171,7 @@ fn start_scan(st: &mut JunkState, ctx: &egui::Context) {
     st.errors.clear();
     st.confirm = None;
     st.viewing = None;
-    st.job = Some(Job { cleaning: false, total: items.len(), items, meter, result, started: Instant::now(), history: Vec::new(), sampled: (Instant::now(), 0) });
+    st.job = Some(Job { cleaning: false, total: items.len(), items, meter, result, started: Instant::now(), history: Vec::new(), sampled: (Instant::now(), 0), finished: None });
 }
 
 fn start_clean(st: &mut JunkState, ctx: &egui::Context, items: Vec<usize>, log: PathBuf, names: Vec<String>) {
@@ -189,7 +197,7 @@ fn start_clean(st: &mut JunkState, ctx: &egui::Context, items: Vec<usize>, log: 
             match ITEMS[i].kind {
                 Kind::Files(_) => {
                     for (filter, files) in &scan.groups {
-                        let part = junk::clean(files, filter, &m.cancel, &m.tally.files, &mut |path| {
+                        let part = junk::clean(files, filter, &m.cancel, &m.tally, &mut |path| {
                             let text = path.display().to_string();
                             note(text.clone());
                             *m.current.lock().unwrap() = text;
@@ -197,7 +205,6 @@ fn start_clean(st: &mut JunkState, ctx: &egui::Context, items: Vec<usize>, log: 
                         done.files += part.files;
                         done.bytes += part.bytes;
                         done.skipped += part.skipped;
-                        m.tally.bytes.fetch_add(part.bytes, Ordering::Relaxed);
                     }
                 }
                 Kind::Special(what) => {
@@ -222,14 +229,17 @@ fn start_clean(st: &mut JunkState, ctx: &egui::Context, items: Vec<usize>, log: 
     st.message.clear();
     st.errors.clear();
     st.confirm = None;
-    st.job = Some(Job { cleaning: true, total, items, meter, result, started: Instant::now(), history: Vec::new(), sampled: (Instant::now(), 0) });
+    st.job = Some(Job { cleaning: true, total, items, meter, result, started: Instant::now(), history: Vec::new(), sampled: (Instant::now(), 0), finished: None });
 }
 
 fn poll(st: &mut JunkState, tr: &dyn Fn(&str) -> String) {
-    let Some(job) = &st.job else { return };
+    let Some(job) = &mut st.job else { return };
     let Some(outcome) = take(&Some(job.result.clone())) else { return };
     let stopped_scan = job.meter.cancel.load(Ordering::Relaxed);
-    st.job = None;
+    let seconds = job.started.elapsed().as_secs();
+    if !job.cleaning {
+        st.job = None;
+    }
     match outcome {
         Outcome::Scanned(scans, running) => {
             if stopped_scan {
@@ -246,7 +256,10 @@ fn poll(st: &mut JunkState, tr: &dyn Fn(&str) -> String) {
                 .replace("{size}", &format_size(done.bytes))
                 .replace("{files}", &done.files.to_string())
                 .replace("{skipped}", &done.skipped.to_string());
-            st.errors = errors;
+            st.errors = errors.clone();
+            if let Some(job) = &mut st.job {
+                job.finished = Some(Finished { summary: st.message.clone(), errors, seconds });
+            }
         }
     }
 }
@@ -260,19 +273,24 @@ pub fn paint_backdrop(app: &mut App, ui: &egui::Ui, window: egui::Rect, content:
     let files = job.meter.tally.files.load(Ordering::Relaxed);
     let bytes = job.meter.tally.bytes.load(Ordering::Relaxed);
     let done = if job.cleaning { files } else { job.meter.steps.load(Ordering::Relaxed) };
-    let target = (done as f32 / job.total.max(1) as f32).clamp(0.0, 1.0);
+    let finished = job.finished.as_ref().map(|f| f.seconds);
+    let target = if finished.is_some() { 1.0 } else { (done as f32 / job.total.max(1) as f32).clamp(0.0, 1.0) };
     let since = job.sampled.0.elapsed().as_secs_f32();
-    if since >= 0.25 {
+    if since >= 0.25 && finished.is_none() {
         job.history.push(files.saturating_sub(job.sampled.1) as f32 / since);
         if job.history.len() > 60 {
             job.history.remove(0);
         }
         job.sampled = (Instant::now(), files);
     }
-    let el = job.started.elapsed().as_secs();
+    let el = finished.unwrap_or_else(|| job.started.elapsed().as_secs());
     let rate = job.history.last().copied().unwrap_or(0.0);
     let current = job.meter.current.lock().unwrap().clone();
-    let caption = tr(if job.cleaning { "junk cleaning" } else { "junk scanning" });
+    let caption = tr(match (job.cleaning, finished) {
+        (_, Some(_)) => "junk done",
+        (true, None) => "junk cleaning",
+        (false, None) => "junk scanning",
+    });
     let history = job.history.clone();
     let cleaning = job.cleaning;
 
@@ -293,7 +311,7 @@ pub fn paint_backdrop(app: &mut App, ui: &egui::Ui, window: egui::Rect, content:
         readouts: [
             (tr("total time taken"), format!("{}:{:02}:{:02}", el / 3600, (el / 60) % 60, el % 60)),
             (tr("files"), files.to_string()),
-            (tr("scan speed"), format!("{} {}", rate.round() as u64, tr("files_per_sec_unit"))),
+            (tr(if cleaning { "junk clean speed" } else { "scan speed" }), format!("{} {}", rate.round() as u64, tr("files_per_sec_unit"))),
             (tr(if cleaning { "junk freed" } else { "junk found" }), format_size(bytes)),
         ],
         current: &current,
@@ -307,6 +325,8 @@ pub fn show_busy(app: &mut App, ui: &mut egui::Ui) {
     let lang = app.saved.settings.lang.clone();
     let tr = |k: &str| crate::i18n::tr(&lang, k);
     poll(&mut app.tools.junk, &tr);
+    let mut close = false;
+    let mon = &mut app.sysmon;
     let Some(job) = &app.tools.junk.job else {
         ui.ctx().request_repaint();
         return;
@@ -325,7 +345,9 @@ pub fn show_busy(app: &mut App, ui: &mut egui::Ui) {
                 theme::section_title(ui, &p, &tr("junk cleaner"));
                 egui::ScrollArea::vertical().id_salt("junk busy").max_height((height - 80.0).max(120.0)).show(ui, |ui| {
                     for (at, &i) in job.items.iter().enumerate() {
-                        let (mark, colour) = if job.cleaning {
+                        let (mark, colour) = if job.finished.is_some() {
+                            ("✔", p.success)
+                        } else if job.cleaning {
                             ("•", p.text)
                         } else if at < steps {
                             ("✔", p.success)
@@ -343,19 +365,65 @@ pub fn show_busy(app: &mut App, ui: &mut egui::Ui) {
         ui.allocate_ui_with_layout(vec2(width, height), egui::Layout::top_down(egui::Align::Min), |ui| {
             theme::panel_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(theme::bold(tr(if job.cleaning { "junk cleaning" } else { "junk scanning" }), 15.0).color(p.accent));
+                ui.label(theme::bold(tr(if job.finished.is_some() { "junk done" } else if job.cleaning { "junk cleaning" } else { "junk scanning" }), 15.0).color(p.accent));
                 ui.add_space(6.0);
                 ui.label(tr(if job.cleaning { "junk freed" } else { "junk found" }));
                 ui.label(theme::bold(format_size(bytes), 24.0));
                 ui.label(RichText::new(format!("{} {}", job.meter.tally.files.load(Ordering::Relaxed), tr("files"))).color(p.text_light));
+                ui.add_space(8.0);
+                crate::tab_scan::system_load(mon, ui, &p);
                 ui.add_space(10.0);
-                let stopping = job.meter.cancel.load(Ordering::Relaxed);
-                if ui.add_enabled(!stopping, egui::Button::new(tr(if stopping { "cancelling" } else { "cancel" }))).clicked() {
-                    job.meter.cancel.store(true, Ordering::Relaxed);
+                if let Some(done) = &job.finished {
+                    ui.label(&done.summary);
+                    for error in &done.errors {
+                        ui.label(RichText::new(error).color(p.warning));
+                    }
+                    ui.add_space(8.0);
+                    if ui.add(egui::Button::new(theme::bold(tr("junk close"), 13.5)).min_size(vec2(120.0, 30.0))).clicked() {
+                        close = true;
+                    }
+                } else {
+                    let stopping = job.meter.cancel.load(Ordering::Relaxed);
+                    if ui.add_enabled(!stopping, egui::Button::new(tr(if stopping { "cancelling" } else { "cancel" }))).clicked() {
+                        job.meter.cancel.store(true, Ordering::Relaxed);
+                    }
                 }
             });
         });
     });
+    if close {
+        app.tools.junk.job = None;
+        ui.ctx().request_repaint();
+    }
+}
+
+/// A list row with a thin rule under it, which lights up while the pointer is on the row.
+struct Row {
+    top: f32,
+    /// Reserved before the contents so the highlight sits behind them.
+    behind: egui::layers::ShapeIdx,
+}
+
+impl Row {
+    fn start(ui: &egui::Ui) -> Self {
+        Row { top: ui.cursor().top(), behind: ui.painter().add(egui::Shape::Noop) }
+    }
+
+    fn finish(self, ui: &mut egui::Ui, p: &theme::Palette) {
+        let across = ui.max_rect().x_range();
+        let bottom = ui.cursor().top() - ui.spacing().item_spacing.y * 0.5;
+        let rect = egui::Rect::from_x_y_ranges(across, self.top..=bottom);
+        let painter = ui.painter();
+        if ui.rect_contains_pointer(rect) {
+            painter.set(self.behind, egui::Shape::rect_filled(rect, egui::CornerRadius::same(5), p.accent.gamma_multiply(0.10)));
+            // Wide and faint under narrow and bright reads as a glow.
+            for (width, strength) in [(7.0, 0.10), (3.5, 0.28), (1.2, 1.0)] {
+                painter.hline(across, bottom, egui::Stroke::new(width, p.accent.gamma_multiply(strength)));
+            }
+        } else {
+            painter.hline(across, bottom, egui::Stroke::new(1.0, p.border.gamma_multiply(0.7)));
+        }
+    }
 }
 
 /// Generic items are translated; product names are shown as written.
@@ -434,6 +502,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     continue;
                 }
                 let locked = item.admin && !admin;
+                let row = Row::start(ui);
                 ui.horizontal(|ui| {
                     ui.add_enabled(!locked, egui::Checkbox::new(&mut st.chosen[i], ""));
                     ui.label(label(&tr, item.name));
@@ -460,6 +529,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         ui.label(RichText::new(tr(item.note)).size(11.0).color(p.text_light));
                     });
                 }
+                row.finish(ui, &p);
             }
         }
     });
@@ -483,12 +553,14 @@ fn file_list(st: &mut JunkState, ui: &mut egui::Ui, p: &theme::Palette, tr: &dyn
         ui.label(RichText::new(tr("junk largest shown").replace("{n}", &LISTED.to_string())).color(p.text_light));
     }
     let shown = files.len().min(LISTED);
-    egui::ScrollArea::vertical().id_salt("junk files").auto_shrink([false, false]).show_rows(ui, 18.0, shown, |ui, rows| {
+    egui::ScrollArea::vertical().id_salt("junk files").auto_shrink([false, false]).show_rows(ui, 21.0, shown, |ui, rows| {
         for f in &files[rows] {
+            let row = Row::start(ui);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("{:>10}", format_size(f.size))).monospace().color(p.text_light));
                 ui.add(egui::Label::new(f.path.display().to_string()).truncate());
             });
+            row.finish(ui, p);
         }
     });
     if back {

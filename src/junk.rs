@@ -142,14 +142,15 @@ fn still_inside(file: &Found) -> bool {
     file.path.starts_with(&file.root.dir) && file.path.ancestors().skip(1).take_while(|a| *a != file.root.base).all(real_dir)
 }
 
-pub fn clean(files: &[Found], filter: &Filter, cancel: &AtomicBool, done: &AtomicUsize, deleted: &mut dyn FnMut(&Path)) -> Cleaned {
+/// `tally` counts files gone through and bytes freed as it goes.
+pub fn clean(files: &[Found], filter: &Filter, cancel: &AtomicBool, tally: &Tally, deleted: &mut dyn FnMut(&Path)) -> Cleaned {
     let mut out = Cleaned::default();
     let mut emptied = BTreeSet::new();
     for file in files {
         if cancel.load(Ordering::Relaxed) {
             break;
         }
-        done.fetch_add(1, Ordering::Relaxed);
+        tally.files.fetch_add(1, Ordering::Relaxed);
         let fresh = std::fs::symlink_metadata(&file.path);
         // Already gone needs no report.
         if fresh.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
@@ -159,6 +160,7 @@ pub fn clean(files: &[Found], filter: &Filter, cancel: &AtomicBool, done: &Atomi
         if ok && std::fs::remove_file(&file.path).is_ok() {
             out.files += 1;
             out.bytes += file.size;
+            tally.bytes.fetch_add(file.size, Ordering::Relaxed);
             deleted(&file.path);
             emptied.extend(file.path.ancestors().skip(1).take_while(|a| *a != file.root.dir).map(Path::to_path_buf));
         } else {
@@ -261,11 +263,25 @@ mod tests {
         let root = expand(t.path(), "d").remove(0);
         let found = files(&root, &ALL);
         assert_eq!(found.len(), 2);
-        let done = clean(&found, &ALL, &AtomicBool::new(false), &AtomicUsize::new(0), &mut |_| {});
+        let done = clean(&found, &ALL, &AtomicBool::new(false), &Tally::default(), &mut |_| {});
         assert_eq!(done, Cleaned { files: 2, bytes: 10, skipped: 0 });
         assert!(precious.exists());
         assert!(t.path().join("d").is_dir());
         assert!(!t.path().join("d/sub").exists());
+    }
+
+    #[test]
+    fn freed_space_grows_while_cleaning_not_only_at_the_end() {
+        let t = tempfile::tempdir().unwrap();
+        put(t.path(), "d/a", 4);
+        put(t.path(), "d/b", 6);
+        let root = expand(t.path(), "d").remove(0);
+        let found = files(&root, &ALL);
+        let tally = Tally::default();
+        let mut seen = Vec::new();
+        clean(&found, &ALL, &AtomicBool::new(false), &tally, &mut |_| seen.push(tally.bytes.load(Ordering::Relaxed)));
+        assert_eq!(seen.len(), 2);
+        assert!(seen[0] > 0 && seen[1] == 10, "{seen:?}");
     }
 
     #[test]
@@ -278,7 +294,7 @@ mod tests {
         let found = files(&root, &ALL);
         fs::remove_dir_all(t.path().join("d/sub")).unwrap();
         junction(&t.path().join("d/sub"), outside.path());
-        let done = clean(&found, &ALL, &AtomicBool::new(false), &AtomicUsize::new(0), &mut |_| {});
+        let done = clean(&found, &ALL, &AtomicBool::new(false), &Tally::default(), &mut |_| {});
         assert_eq!(done.files, 0);
         assert!(precious.exists());
     }
@@ -290,10 +306,10 @@ mod tests {
         let locked = put(t.path(), "d/locked", 2);
         let root = expand(t.path(), "d").remove(0);
         let found = files(&root, &ALL);
-        let none = clean(&found, &ALL, &AtomicBool::new(true), &AtomicUsize::new(0), &mut |_| {});
+        let none = clean(&found, &ALL, &AtomicBool::new(true), &Tally::default(), &mut |_| {});
         assert_eq!(none, Cleaned::default());
         let held = fs::OpenOptions::new().read(true).share_mode(0).open(&locked).unwrap();
-        let done = clean(&found, &ALL, &AtomicBool::new(false), &AtomicUsize::new(0), &mut |_| {});
+        let done = clean(&found, &ALL, &AtomicBool::new(false), &Tally::default(), &mut |_| {});
         drop(held);
         assert_eq!(done, Cleaned { files: 0, bytes: 0, skipped: 1 });
     }

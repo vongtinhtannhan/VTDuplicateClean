@@ -722,6 +722,9 @@ feature usage|Shows which folders and files take the most space.|Xem thư mục,
 feature junk|Cleans caches and temporary files of Windows, browsers, AI apps and popular programs.|Dọn bộ nhớ đệm, tệp tạm của Windows, trình duyệt, ứng dụng AI và phần mềm phổ biến.
 feature look title|Appearance|Giao diện
 feature look|Vietnamese and English, three themes and seven full-window scan effects.|Tiếng Việt và English, ba giao diện, bảy hiệu ứng quét phủ toàn cửa sổ.
+junk clean speed|Cleaning speed|Tốc độ dọn
+junk done|Cleaning finished|Đã dọn xong
+junk close|Close|Đóng
 "#;
 
 fn table() -> &'static HashMap<&'static str, (&'static str, &'static str)> {

@@ -15,9 +15,11 @@ mod media;
 mod model;
 mod motion;
 mod ops;
+mod portable;
 mod rename;
 mod scan;
 mod select;
+mod sysmon;
 mod tab_criteria;
 mod tab_folders;
 mod tab_home;
@@ -325,6 +327,7 @@ pub struct App {
     pub thumb_inflight: Arc<AtomicUsize>,
     pub thumb_requested: HashSet<String>,
     pub motion: motion::MotionState,
+    pub sysmon: sysmon::SysMon,
     pub screenshot: Option<PathBuf>,
     pub frame_no: u64,
     pub shot_requested: bool,
@@ -357,9 +360,11 @@ impl App {
         );
         theme::install_fonts(&cc.egui_ctx);
         let base_dir = dirs::data_dir().unwrap_or_else(std::env::temp_dir);
-        let data_dir = base_dir.join("VTDuplicateClean");
+        let beside = std::env::current_exe().ok().and_then(|exe| portable::data_dir(exe.parent()?));
+        let installed = beside.is_none();
+        let data_dir = beside.unwrap_or_else(|| base_dir.join("VTDuplicateClean"));
         let old_dir = base_dir.join("DuplicateFinder");
-        if !data_dir.exists() && old_dir.exists() {
+        if installed && !data_dir.exists() && old_dir.exists() {
             let _ = std::fs::rename(&old_dir, &data_dir);
         }
         let _ = std::fs::create_dir_all(data_dir.join("scans"));
@@ -404,6 +409,7 @@ impl App {
             thumb_inflight: Arc::new(AtomicUsize::new(0)),
             thumb_requested: HashSet::new(),
             motion: motion::MotionState::default(),
+            sysmon: Default::default(),
             screenshot,
             frame_no: 0,
             shot_requested: false,

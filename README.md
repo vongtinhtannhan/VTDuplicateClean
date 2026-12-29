@@ -2,7 +2,7 @@
 
 **VT Duplicate Clean** là ứng dụng desktop viết bằng Rust, giúp tìm, xem lại và xử lý tệp trùng lặp. Ứng dụng hỗ trợ so sánh tệp thông thường, ảnh, âm thanh, video; nhiều tiêu chí lọc; công cụ chọn bản cần giữ; và các thao tác dọn dẹp có bước xác nhận.
 
-Phiên bản mã nguồn hiện tại: **1.5.0**.
+Phiên bản mã nguồn hiện tại: **1.5.1**.
 
 ## Tính năng
 
@@ -99,6 +99,8 @@ cargo build --release
 ```
 
 Trên Windows, sau khi build, có thể dùng Inno Setup để biên dịch [`installer/vt_duplicate_clean.iss`](installer/vt_duplicate_clean.iss) thành bộ cài. Script lấy chương trình từ `target/release/vt_duplicate_clean.exe` và ghi bộ cài vào thư mục `dist/`.
+
+Bản portable (không cần cài đặt) được đóng gói bằng [`installer/build_portable.ps1`](installer/build_portable.ps1). Khi có tệp `portable.txt` cạnh chương trình, cấu hình được lưu trong thư mục `data` ngay đó thay vì `%APPDATA%`.
 
 ## Công nghệ
 
